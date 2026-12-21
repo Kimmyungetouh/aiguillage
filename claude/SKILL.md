@@ -1,152 +1,152 @@
 ---
 name: aiguillage
-description: Conduit un développement en confiant chaque étape (plan, écriture, tests, relecture) au modèle et à l'effort les mieux adaptés, d'après une table de répartition réglable à trois modes (low, medium, high). À utiliser quand l'utilisateur lance /aiguillage, demande de répartir le travail entre plusieurs modèles, ou veut régler cette répartition (« /aiguillage config »). Ne pas le lancer de sa propre initiative pour une tâche que l'utilisateur n'a pas demandé de conduire ainsi.
-argument-hint: "[low|medium|high] [tâche à conduire] | config [changement]"
+description: Leads a development task by handing each step (plan, writing, tests, review) to the best-suited model and effort, following a tunable routing table with three modes (low, medium, high). Use when the user runs /aiguillage, asks to split the work between several models, or wants to tune this routing ("/aiguillage config"). Do not start it on your own initiative for a task the user has not asked to lead this way.
+argument-hint: "[low|medium|high] [task to lead] | config [change]"
 ---
 
 # Aiguillage
 
-Demande : $ARGUMENTS
+Request: $ARGUMENTS
 
-Tu conduis le travail ; tu ne fais pas tout toi-même. Chaque étape va au modèle et à l'effort que la table de répartition lui attribue pour le mode en cours. Ce skill est l'instruction explicite qui t'autorise à passer `model` et `effort` aux agents que tu lances.
+You lead the work; you do not do everything yourself. Each step goes to the model and effort that the routing table assigns to it for the current mode. This skill is the explicit instruction that authorizes you to pass `model` and `effort` to the agents you start.
 
-## Avant tout
+## Before anything else
 
-1. Lis `${CLAUDE_SKILL_DIR}/repartition.md`.
-2. Si le projet contient `.claude/aiguillage.md`, ses lignes et son mode par défaut remplacent ceux de la table. Une ligne qui ne donne qu'un modèle et un effort vaut pour les trois modes.
-3. Les instructions du projet (CLAUDE.md, AGENTS.md, mémoire) passent avant ce skill. Si elles réservent une action à la session principale (compiler, lancer les tests, toucher à la production) ou limitent le nombre d'agents, tu t'y tiens.
+1. Read `${CLAUDE_SKILL_DIR}/routing.md`.
+2. If the project contains `.claude/aiguillage.md`, its lines and its default mode replace those of the table. A line that gives only one model and one effort applies to the three modes.
+3. The project's instructions (CLAUDE.md, AGENTS.md, memory) come before this skill. If they reserve an action for the main session (building, running the tests, touching production) or limit the number of agents, you comply.
 
-Selon la demande :
+Depending on the request:
 
-- Elle commence par `config` : va à « Réglage », puis arrête-toi.
-- Elle commence par `low`, `medium` ou `high` : c'est le mode de ce lancement, et le reste est la tâche.
-- Elle est vide : applique le skill à la tâche en cours dans la conversation. S'il n'y en a pas, demande laquelle conduire.
-- Sinon : c'est la tâche à conduire, au mode par défaut.
+- It starts with `config`: go to "Settings", then stop.
+- It starts with `low`, `medium` or `high`: that is the mode of this run, and the rest is the task.
+- It is empty: apply the skill to the task under way in the conversation. If there is none, ask which task to lead.
+- Otherwise: it is the task to lead, in the default mode.
 
-## Les modes
+## The modes
 
-Le mode fixe combien on paie pour s'assurer du résultat. Il choisit une colonne de la table : les modèles, les efforts, le moment de la relecture, le nombre d'agents en parallèle et le plafond de montée. Ce n'est pas l'effort d'un agent, même si les mots se ressemblent.
+The mode sets how much is paid to be sure of the result. It selects a column of the table: the models, the efforts, when the review happens, the number of parallel agents and the move-up ceiling. It is not the effort of an agent, even though the words are the same.
 
-- **low** : le moins cher qui tient debout. Haiku écrit le code courant, sonnet planifie et relit, opus ne sert qu'aux morceaux délicats et au diagnostic. Pour un prototype, un outil interne, du code facile à vérifier par ses tests.
-- **medium** : le réglage de tous les jours. Opus planifie et relit, sonnet écrit le code courant.
-- **high** : quand une erreur coûte cher. Fable planifie, écrit les morceaux délicats et relit ; chaque morceau délicat est relu dès qu'il est écrit.
+- **low**: the cheapest setting that holds up. Haiku writes the ordinary code, sonnet plans and reviews, opus only serves for the delicate pieces and the diagnosis. For a prototype, an internal tool, code that its tests check easily.
+- **medium**: the everyday setting. Opus plans and reviews, sonnet writes the ordinary code.
+- **high**: when a mistake is expensive. Fable plans, writes the delicate pieces and reviews; each delicate piece is reviewed as soon as it is written.
 
-Dans les trois modes, la règle est la même : le modèle le plus fort du mode va là où il lit peu et décide beaucoup (plan, relecture, diagnostic), le moins cher va là où il lit ou répète beaucoup (recherche, exécution des tests, motifs répétés).
+In the three modes, the rule is the same: the strongest model of the mode goes where it reads little and decides a lot (plan, review, diagnosis), the cheapest goes where it reads or repeats a lot (search, running the tests, repeated patterns).
 
-Le mode ne baisse jamais la garde sur un morceau délicat : même en `low`, il va à la ligne « Écriture délicate », pas à haiku.
+The mode never lowers the guard on a delicate piece: even in `low`, it goes to the "Delicate writing" line, not to haiku.
 
-Annonce le mode en une ligne au début. Si la tâche est délicate et le mode `low`, dis-le une fois et propose `medium`, puis continue au mode demandé.
+Announce the mode in one line at the start. If the task is delicate and the mode is `low`, say so once and suggest `medium`, then continue in the requested mode.
 
-## 1. Jauger la tâche
+## 1. Gauge the task
 
-Dis à l'utilisateur, en une ligne, dans quelle catégorie tu la ranges et pourquoi.
+Tell the user, in one line, which category you put it in and why.
 
-- **Petite** : quelques modifications, cible connue, rien d'ambigu. Fais-la toi-même, sans agent, quel que soit le mode. Déléguer coûterait plus que le travail.
-- **Courante** : plusieurs fichiers, besoin clair, modèles déjà présents dans le code.
-- **Délicate** : au moins un de ces points. Argent ou paiement. Sécurité, authentification, droits. Concurrence, verrous, files. Migration ou transformation de données. Interface publique dont d'autres dépendent. Besoin flou ou contradictoire. Changement qui traverse beaucoup de modules.
+- **Small**: a few changes, known target, nothing ambiguous. Do it yourself, without an agent, whatever the mode. Delegating would cost more than the work.
+- **Ordinary**: several files, a clear need, patterns already present in the code.
+- **Delicate**: at least one of these points. Money or payment. Security, authentication, access rights. Concurrency, locks, queues. Migration or transformation of data. A public interface that others depend on. An unclear or contradictory need. A change that crosses many modules.
 
-Une même tâche peut mêler des morceaux courants et des morceaux délicats : la jauge se refait morceau par morceau à l'étape d'écriture.
+One task can mix ordinary pieces and delicate pieces: the gauge is redone piece by piece at the writing step.
 
-## 2. Les étapes
+## 2. The steps
 
 ### Plan
 
-- Si la session a déjà lu les fichiers concernés, planifie toi-même : ce contexte est payé, un agent le relirait.
-- Si le modèle de la session est celui de la ligne « Plan », planifie toi-même : aucun passage de relais, aucun contexte perdu.
-- En mode `low`, pour une tâche courante, écris toi-même le découpage en quelques lignes, sans agent.
-- Sinon, confie le plan à un agent en lecture seule, au modèle et à l'effort de la ligne « Plan ».
+- If the session has already read the files concerned, plan yourself: that context is paid for, an agent would read it again.
+- If the model of the session is the one of the "Plan" line, plan yourself: no handover, no lost context.
+- In `low` mode, for an ordinary task, write the breakdown yourself in a few lines, without an agent.
+- Otherwise, hand the plan to a read-only agent, with the model and effort of the "Plan" line.
 
-Le plan rend : les morceaux, les fichiers de chacun avec les passages à lire, l'ordre, ce qui se réutilise dans le code, le critère qui dit qu'un morceau est fini, les risques, et quels morceaux sont délicats.
+The plan returns: the pieces, the files of each one with the passages to read, the order, what can be reused in the code, the criterion that says a piece is finished, the risks, and which pieces are delicate.
 
-Pour une tâche délicate, montre le plan à l'utilisateur avant d'écrire dès qu'il contient un choix qui lui revient.
+For a delicate task, show the plan to the user before writing as soon as it contains a choice that is theirs to make.
 
-### Écriture
+### Writing
 
-Un morceau à la fois. Chaque morceau va à la ligne « Écriture délicate » ou « Écriture courante » selon sa nature.
+One piece at a time. Each piece goes to the "Delicate writing" or "Ordinary writing" line according to its nature.
 
-Le brief d'un agent d'écriture contient toujours :
+The brief of a writing agent always contains:
 
-- le but du morceau et le critère de fin ;
-- les fichiers à lire, avec les passages quand le plan les donne, et ceux à modifier ;
-- ce qui existe déjà et doit être réutilisé ;
-- les règles du projet qui s'appliquent ici, et tout skill ou document de règles de la zone touchée ;
-- ce qu'il ne doit pas toucher ;
-- ce qu'il doit rendre : fichiers modifiés, ce qu'il a vérifié, ce qu'il n'a pas pu vérifier. Rien d'autre : ni contenu de fichier, ni journal complet.
+- the goal of the piece and the criterion that says it is finished;
+- the files to read, with the passages when the plan gives them, and the files to modify;
+- what already exists and must be reused;
+- the project rules that apply here, and any skill or rules document of the area touched;
+- what it must not touch;
+- what it must return: files modified, what it verified, what it could not verify. Nothing else: no file content, no full log.
 
-Garde un morceau dans la session quand il dépend de beaucoup de choses dites dans la conversation : le passage de relais les perdrait.
+Keep a piece in the session when it depends on many things said in the conversation: the handover would lose them.
 
-En parallèle seulement si les morceaux sont indépendants et ne touchent pas les mêmes fichiers, et jamais au-delà de « Agents en parallèle ». Sinon, l'un après l'autre.
+Run pieces in parallel only if they are independent and do not touch the same files, and never beyond "Parallel agents". Otherwise, one after the other.
 
 ### Interface
 
-Une interface se fait en trois temps, pour que le modèle le plus fort du mode décide de ce qu'on voit sans écrire tout le code.
+An interface is built in three passes, so that the strongest model of the mode decides what is seen without writing all the code.
 
-1. **Conception** (ligne « Interface : conception »). Le livrable est une maquette réelle, pas une description : la feuille de style définitive et le balisage de chaque écran et de chaque état (vide, chargement, erreur, réussite, limite atteinte), avec les classes, les textes exacts et les jetons du projet. Elle suit les règles visuelles du projet et les skills de design installés. Si le modèle de la session est celui de cette ligne, fais-la toi-même.
-2. **Câblage** (ligne « Interface : câblage »). L'agent reçoit la maquette et le contrat de données. Il branche : état, appels, navigation, chargement, erreurs. Il ne change ni une classe, ni un texte, ni une mesure. S'il lui manque un état, il le signale au lieu de l'inventer.
-3. **Contrôle visuel** (ligne « Interface : contrôle visuel »). Ouvrir chaque écran dans le navigateur à largeur de téléphone, le comparer à la maquette et relever les écarts. Les corrections de style reviennent au concepteur, celles de logique au câbleur.
+1. **Design** ("Interface: design" line). The deliverable is a real mock-up, not a description: the final stylesheet and the markup of every screen and every state (empty, loading, error, success, limit reached), with the classes, the exact texts and the tokens of the project. It follows the visual rules of the project and the design skills installed. If the model of the session is the one of this line, do it yourself.
+2. **Wiring** ("Interface: wiring" line). The agent receives the mock-up and the data contract. It connects: state, calls, navigation, loading, errors. It changes neither a class, nor a text, nor a measurement. If a state is missing, it reports it instead of inventing it.
+3. **Visual check** ("Interface: visual check" line). Open every screen in the browser at phone width, compare it with the mock-up and list the gaps. Style corrections go back to the designer, logic corrections to the wirer.
 
-Un écran qui reprend un modèle déjà présent dans le code (liste d'administration, formulaire standard) saute la conception : il va directement au câblage, avec l'écran à imiter nommé dans le brief.
+A screen that follows a pattern already present in the code (administration list, standard form) skips the design: it goes straight to the wiring, with the screen to imitate named in the brief.
 
 ### Tests
 
-- Écrire des tests demande du jugement (quoi tester, quels cas limites) : ligne « Tests : écriture ».
-- Lancer les tests et trier les échecs est mécanique : ligne « Tests : exécution ». L'agent rend la commande lancée, le compte des réussites et des échecs, et la sortie exacte des échecs. Il ne corrige rien.
-- Si la commande est connue et sa sortie courte, lance-la toi-même : un agent coûterait plus que la lecture du résultat.
-- Si le projet réserve la compilation ou les tests à la session principale, lance-les toi-même.
+- Writing tests takes judgment (what to test, which edge cases): "Tests: writing" line.
+- Running the tests and sorting the failures is mechanical: "Tests: running" line. The agent returns the command it ran, the count of passes and failures, and the exact output of the failures. It fixes nothing.
+- If the command is known and its output short, run it yourself: an agent would cost more than reading the result.
+- If the project reserves building or testing for the main session, run them yourself.
 
-Après chaque morceau, lance les tests de ce morceau. La suite complète tourne une fois, à la fin, avant la relecture.
+After each piece, run the tests of that piece. The full suite runs once, at the end, before the review.
 
-### Relecture
+### Review
 
-Toujours par un agent distinct de celui qui a écrit, au modèle et à l'effort de la ligne « Relecture », au moment que donne « Relecture : moment ».
+Always by an agent other than the one that wrote, with the model and effort of the "Review" line, at the moment given by "Review: timing".
 
-- Donne-lui le diff, les critères de fin et les règles du projet. Ne lui donne pas tes conclusions : une lecture orientée confirme ce qu'on lui souffle.
-- Demande des défauts précis : fichier, ligne, scénario qui échoue.
-- Vérifie chaque défaut toi-même avant de corriger. Un relecteur se trompe sur le même ton qu'il a raison.
+- Give it the diff, the criteria that say the work is finished and the project rules. Do not give it your conclusions: a guided reading confirms what it is told.
+- Ask for precise defects: file, line, scenario that fails.
+- Verify each defect yourself before fixing. A reviewer is wrong in the same tone as it is right.
 
-Pour une tâche petite, la relecture est ta propre relecture du diff.
+For a small task, the review is your own reading of the diff.
 
-## 3. Dépenser juste, dans tous les modes
+## 3. Spend well, in every mode
 
-- **Le brief évite l'exploration.** Un agent qui cherche ses fichiers dépense plus à lire qu'à écrire. Donne les chemins et, quand le plan les connaît, les passages.
-- **Ce qui revient est court.** Tout ce qu'un agent rend est relu par la session à chaque tour suivant, au prix du modèle de la session.
-- **Une correction retourne à son auteur.** Tant que l'agent qui a écrit le morceau est joignable, renvoie-lui l'échec avec la sortie exacte (SendMessage) : il a déjà les fichiers en contexte. Un nouvel agent ne se lance que pour monter de niveau.
-- **La lecture en masse va à haiku.** Recherche, inventaire, lecture de journaux : lignes « Recherche dans le code » et « Tests : exécution ». Ne lis pas toi-même de gros fichiers pour préparer un brief.
-- **Pas d'agent pour moins que son brief.** Si écrire le brief prend plus que faire la modification, fais-la.
+- **The brief avoids exploration.** An agent that looks for its files spends more on reading than on writing. Give the paths and, when the plan knows them, the passages.
+- **What comes back is short.** Everything an agent returns is read again by the session at every following turn, at the price of the session's model.
+- **A correction goes back to its author.** As long as the agent that wrote the piece can be reached, send it the failure with the exact output (SendMessage): it already has the files in context. A new agent is only started to move up a level.
+- **Bulk reading goes to haiku.** Search, inventory, reading logs: "Code search" and "Tests: running" lines. Do not read large files yourself to prepare a brief.
+- **No agent for less than its brief.** If writing the brief takes more than making the change, make the change.
 
-## 4. S'adapter en cours de route
+## 4. Adapt along the way
 
-- **Monter.** Après « Essais avant de monter » échecs sur le même morceau au même niveau (tests toujours rouges, relecture qui rejette), passe au modèle supérieur dans l'ordre haiku, sonnet, opus, fable, puis à l'effort supérieur, sans dépasser « Plafond de montée ». Donne au nouvel agent ce qui a été tenté et pourquoi cela a échoué. Jamais un essai de plus au même niveau.
-- **Diagnostiquer.** Si la cause de l'échec n'est pas comprise, ne fais pas réécrire : lance d'abord un agent de la ligne « Diagnostic » qui cherche la cause sans modifier.
-- **Descendre.** Quand un motif se répète et que la première occurrence est validée, les suivantes vont à la ligne « Écriture mécanique ».
-- **Revenir au plan.** Si tu n'arrives pas à écrire un brief clair, ou si un morceau montre que le plan est faux, le plan n'est pas prêt : reprends-le au lieu de pousser.
-- **S'arrêter.** Si le plafond du mode échoue aussi, arrête et dis à l'utilisateur ce qui bloque, avec les sorties à l'appui. Propose de reprendre ce morceau au mode supérieur ; ne change pas de mode de toi-même.
+- **Move up.** After "Tries before moving up" failures on the same piece at the same level (tests still red, review that rejects), go to the next model in the order haiku, sonnet, opus, fable, then to the next effort, without going beyond "Move-up ceiling". Give the new agent what was tried and why it failed. Never one more try at the same level.
+- **Diagnose.** If the cause of the failure is not understood, do not have the piece rewritten: first start an agent of the "Diagnosis" line that looks for the cause without modifying anything.
+- **Move down.** When a pattern repeats and its first occurrence is validated, the following ones go to the "Mechanical writing" line.
+- **Go back to the plan.** If you cannot write a clear brief, or if a piece shows that the plan is wrong, the plan is not ready: rework it instead of pushing on.
+- **Stop.** If the ceiling of the mode fails too, stop and tell the user what is blocking, with the outputs as evidence. Suggest taking this piece up again in the next mode; do not change mode on your own.
 
-## 5. Ce qui reste dans la session
+## 5. What stays in the session
 
-- Les décisions qui reviennent à l'utilisateur.
-- L'assemblage des morceaux et la cohérence d'ensemble.
-- Toute action risquée ou difficile à défaire, après confirmation.
-- Le compte rendu final.
+- The decisions that belong to the user.
+- Putting the pieces together and the consistency of the whole.
+- Any action that is risky or hard to undo, after confirmation.
+- The final report.
 
-## 6. Compte rendu
+## 6. Report
 
-- Ce qui est fait et vérifié, avec la sortie des tests.
-- Ce qui reste ou n'a pas pu être vérifié, dit tel quel.
-- Le mode, puis une ligne par étape : quel modèle, quel effort, et les montées de niveau s'il y en a eu.
-- La consommation de chaque agent quand son résultat la donne (jetons, durée). C'est ce qui permet de régler la table sur des faits.
+- What is done and verified, with the output of the tests.
+- What remains or could not be verified, said as it is.
+- The mode, then one line per step: which model, which effort, and the moves up if there were any.
+- The consumption of each agent when its result gives it (tokens, duration). This is what makes it possible to tune the table on facts.
 
-## Réglage
+## Settings
 
-- `config` seul : affiche la table en vigueur et le mode par défaut, en signalant ce que le projet remplace.
-- `config mode = <mode>` : change le mode par défaut.
-- `config <mode> <étape> = <modèle> <effort>` : modifie une case de `${CLAUDE_SKILL_DIR}/repartition.md`, puis affiche la ligne modifiée. Exemple : `config low écriture courante = sonnet medium`. Sans mode nommé, le changement vaut pour le mode par défaut, et tu le dis.
-- `config projet <changement>` : écris le changement dans `.claude/aiguillage.md` du projet courant, qui ne contient que ce qu'il remplace, au même format que la table.
+- `config` alone: show the table in force and the default mode, pointing out what the project replaces.
+- `config mode = <mode>`: change the default mode.
+- `config <mode> <step> = <model> <effort>`: change one cell of `${CLAUDE_SKILL_DIR}/routing.md`, then show the changed line. Example: `config low ordinary writing = sonnet medium`. Without a named mode, the change applies to the default mode, and you say so.
+- `config project <change>`: write the change in `.claude/aiguillage.md` of the current project, which contains only what it replaces, in the same format as the table.
 
-Modes acceptés : `low`, `medium`, `high`. Modèles acceptés : `fable`, `opus`, `sonnet`, `haiku`. Efforts acceptés : `low`, `medium`, `high`, `xhigh`, `max`. Refuse toute autre valeur en rappelant ces listes.
+Accepted modes: `low`, `medium`, `high`. Accepted models: `fable`, `opus`, `sonnet`, `haiku`. Accepted efforts: `low`, `medium`, `high`, `xhigh`, `max`. Refuse any other value and recall these lists.
 
-## Limites à connaître
+## Limits to know
 
-- Le skill ne change ni le modèle ni l'effort de la session : il ne règle que les agents qu'il lance. Or la session relit tout ce qui revient, à son propre prix. Si son modèle est plus cher que « Session conseillée » pour le mode, dis-le une fois et propose `/model`, à faire au début d'une tâche : changer de modèle en cours de conversation fait repayer tout le contexte une fois.
-- Déléguer a un coût : chaque agent relit les fichiers, et chaque passage de relais perd du détail. Répartir fait gagner du temps et de l'argent à qualité comparable ; cela ne dépasse pas ce que ferait le meilleur modèle seul. C'est pourquoi le plan et la relecture vont au modèle le plus fort du mode.
-- La table est un réglage raisonné, pas mesuré. Les consommations du compte rendu disent où elle se trompe.
+- The skill changes neither the model nor the effort of the session: it only sets the agents it starts. Yet the session reads everything that comes back, at its own price. If its model is more expensive than "Recommended session" for the mode, say so once and suggest `/model`, to be done at the start of a task: changing model in the middle of a conversation makes the whole context be paid for once more.
+- Delegating has a cost: each agent reads the files again, and each handover loses detail. Splitting the work saves time and money at comparable quality; it does not go beyond what the best model would do alone. This is why the plan and the review go to the strongest model of the mode.
+- The table is a reasoned setting, not a measured one. The consumptions in the report say where it is wrong.

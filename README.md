@@ -83,11 +83,13 @@ cp -R gemini/. ~/.agents/skills/aiguillage/
 
 To make the skill available in one project only, copy it into the project instead: `.claude/skills/aiguillage` for Claude Code, `.agents/skills/aiguillage` for Antigravity.
 
+These folders hold the English version. The French version is in [`fr/`](fr): to install it, use `fr/claude`, `fr/codex` or `fr/gemini` in the commands above. Install one language only, because both versions carry the same skill name.
+
 Start a new session so the tool picks the skill up.
 
 ### Update
 
-`repartition.md` holds your settings. To update without losing them, copy only the instructions:
+`routing.md` holds your settings. To update without losing them, copy only the instructions:
 
 ```sh
 git pull
@@ -132,64 +134,67 @@ The Codex variant has no modes. Its single table gives the plan, the delicate pi
 
 ## The routing table
 
-Each variant has a `repartition.md` file next to its `SKILL.md`. The agent reads it at every launch. Each line is a step; each cell gives the model for that step, with an effort in the Claude Code and Codex variants.
+Each variant has a `routing.md` file next to its `SKILL.md`. The agent reads it at every launch. Each line is a step; each cell gives the model for that step, with an effort in the Claude Code and Codex variants.
 
-The files are written in French. These are the lines:
-
-| Line (Claude Code, Gemini) | Line (Codex) | Step | What it covers |
-|---|---|---|---|
-| Plan | Plan | Plan | Split the work, order it, spot the risks and the delicate pieces |
-| Écriture délicate | Écriture délicate | Delicate writing | Money, security, concurrency, data, public interface, unclear need |
-| Écriture courante | Écriture courante | Ordinary writing | The rest of the code, when the plan is clear |
-| Écriture mécanique | Écriture mécanique | Mechanical writing | A repeated pattern whose first occurrence is validated |
-| Interface : conception | Conception de l’interface | Interface design | A real mock-up: stylesheet and markup of every screen and state |
-| Interface : câblage | Câblage de l’interface | Interface wiring | Connect the mock-up: state, calls, navigation, loading, errors |
-| Interface : contrôle visuel | Contrôle visuel | Visual check | Open the screens in the browser and list the gaps with the mock-up |
-| Tests : écriture | Écriture des tests | Writing tests | Choose what to test and the edge cases |
-| Tests : exécution | Exécution des tests | Running tests | Run, count, report the failures without fixing them |
-| Recherche dans le code | Recherche dans le code | Code search | Find where something is |
-| Relecture | Relecture | Review | Look for defects in the diff |
-| Diagnostic | Diagnostic | Diagnosis | Find the cause of a failure that resists, without modifying anything |
+| Line (Claude Code, Gemini) | Line (Codex) | What it covers |
+|---|---|---|
+| Plan | Plan | Split the work, order it, spot the risks and the delicate pieces |
+| Delicate writing | Delicate writing | Money, security, concurrency, data, public interface, unclear need |
+| Ordinary writing | Ordinary writing | The rest of the code, when the plan is clear |
+| Mechanical writing | Mechanical writing | A repeated pattern whose first occurrence is validated |
+| Interface: design | Interface design | A real mock-up: stylesheet and markup of every screen and state |
+| Interface: wiring | Interface wiring | Connect the mock-up: state, calls, navigation, loading, errors |
+| Interface: visual check | Visual check | Open the screens in the browser and list the gaps with the mock-up |
+| Tests: writing | Writing tests | Choose what to test and the edge cases |
+| Tests: running | Running tests | Run, count, report the failures without fixing them |
+| Code search | Code search | Find where something is |
+| Review | Review | Look for defects in the diff |
+| Diagnosis | Diagnosis | Find the cause of a failure that resists, without modifying anything |
 
 And these are the other settings:
 
 | Setting | Meaning | Variants |
 |---|---|---|
-| Session conseillée | The model advised for the main session in each mode | Claude Code, Gemini |
-| Relecture : moment | When the review happens: at the end, or after each delicate piece as well | Claude Code, Gemini |
-| Agents en parallèle | The largest number of sub-agents working at the same time | all |
-| Essais avant de monter | The number of failures on a piece before moving up to a stronger model | all |
-| Plafond de montée | The strongest model and effort the agent may reach by moving up | Claude Code, Gemini |
+| Recommended session | The model advised for the main session in each mode | Claude Code, Gemini |
+| Review: timing | When the review happens: at the end, or after each delicate piece as well | Claude Code, Gemini |
+| Parallel agents | The largest number of sub-agents working at the same time | all |
+| Tries before moving up | The number of failures on a piece before moving up to a stronger model | all |
+| Move-up ceiling | The strongest model and effort the agent may reach by moving up | Claude Code, Gemini |
 
 ## Tune the table
 
-Edit `repartition.md` by hand, or ask the agent.
+Edit `routing.md` by hand, or ask the agent.
 
 | Command | Effect |
 |---|---|
 | `/aiguillage config` | Shows the table in force and the default mode, and marks what the project replaces |
 | `/aiguillage config mode = high` | Changes the default mode |
-| `/aiguillage config low écriture courante = sonnet medium` | Changes one cell of the table |
-| `/aiguillage config projet <change>` | Writes the change in the settings file of the current project |
+| `/aiguillage config low ordinary writing = sonnet medium` | Changes one cell of the table |
+| `/aiguillage config project <change>` | Writes the change in the settings file of the current project |
 
-With Gemini a cell holds a model only: `/aiguillage config low écriture courante = flash`.
+With Gemini a cell holds a model only: `/aiguillage config low ordinary writing = flash`.
 
-With Codex there is no mode: `$aiguillage config écriture courante = gpt-6.2-sol high`, and `$aiguillage config projet agents en parallèle = 2` for one project.
+With Codex there is no mode: `$aiguillage config ordinary writing = gpt-6.2-sol high`, and `$aiguillage config project parallel agents = 2` for one project.
 
 The settings file of a project (`.claude/aiguillage.md`, `.codex/aiguillage.md` or `.agents/aiguillage.md`) holds only the lines it replaces, in the same format as the table. Commit it to share the settings with your team.
 
 The model names in the tables are the ones each tool offered when the tables were written. Replace them with what your tool and your subscription offer.
 
-## Language
+## Languages
 
-The skill files are written in French, and the line names used by the `config` commands are French, as listed above. An English version of the skills does not exist yet; see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to help with one.
+The skills exist in two languages:
+
+- English, in [`claude/`](claude), [`codex/`](codex) and [`gemini/`](gemini). This document describes this version.
+- French, in [`fr/`](fr). It is the original, described in [README.fr.md](README.fr.md). Its table is named `repartition.md`, and its line names and `config` commands are in French.
+
+The language of the skill is the language of its instructions and of its `config` commands. You can give the agent your task in any language.
 
 ## Limits
 
 - The skill sets the model of the sub-agents it starts, not the model of your session. The session reads everything the sub-agents return, at its own price. Choose the session model before you start a task.
 - Delegating has a cost: each sub-agent reads the files again, and each handover loses some detail. This is why small tasks stay in the session.
 - The tables are reasoned settings, not measured ones. The Claude Code variant reports what each sub-agent consumed so you can adjust the table on facts.
-- The price benchmarks in `claude/repartition.md` carry the date they were recorded. Check them before you rely on them.
+- The price benchmarks in `claude/routing.md` carry the date they were recorded. Check them before you rely on them.
 
 ## License
 

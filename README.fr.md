@@ -6,6 +6,8 @@ Aiguillage est un skill pour les agents de programmation. Quand vous le demandez
 
 Il existe en trois variantes, une par outil : Claude Code, Codex et Gemini (Antigravity).
 
+Ce document décrit la version française des skills, rangée dans [`fr/`](fr). La version anglaise, à la racine du dépôt, est décrite dans [README.md](README.md).
+
 ## L’idée
 
 Tous les modèles d’une famille savent écrire du code, mais ils ne coûtent pas le même prix, et le plus cher est gaspillé à lire des journaux ou à répéter un motif. Le skill applique une règle :
@@ -35,7 +37,7 @@ L’agent ne fait cela que si vous le demandez. Les instructions de votre projet
 
 | | Claude Code | Codex | Gemini (Antigravity) |
 |---|---|---|---|
-| Dossier dans ce dépôt | [`claude/`](claude) | [`codex/`](codex) | [`gemini/`](gemini) |
+| Dossier dans ce dépôt | [`fr/claude/`](fr/claude) | [`fr/codex/`](fr/codex) | [`fr/gemini/`](fr/gemini) |
 | Emplacement d’installation | `~/.claude/skills/aiguillage` | `~/.codex/skills/aiguillage` | `~/.agents/skills/aiguillage` |
 | Appel | `/aiguillage` | `$aiguillage` | `/aiguillage` |
 | Modèles de la table | `fable`, `opus`, `sonnet`, `haiku` | `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-terra` | `pro`, `flash`, `flash_lite` |
@@ -56,27 +58,27 @@ git clone https://github.com/Kimmyungetouh/aiguillage.git
 cd aiguillage
 ```
 
-Copiez ensuite la variante de votre outil.
+Copiez ensuite la variante de votre outil. N’installez qu’une langue, car les deux versions portent le même nom de skill.
 
 **Claude Code**
 
 ```sh
 mkdir -p ~/.claude/skills/aiguillage
-cp -R claude/. ~/.claude/skills/aiguillage/
+cp -R fr/claude/. ~/.claude/skills/aiguillage/
 ```
 
 **Codex**
 
 ```sh
 mkdir -p ~/.codex/skills/aiguillage
-cp -R codex/. ~/.codex/skills/aiguillage/
+cp -R fr/codex/. ~/.codex/skills/aiguillage/
 ```
 
 **Gemini (Antigravity)**
 
 ```sh
 mkdir -p ~/.agents/skills/aiguillage
-cp -R gemini/. ~/.agents/skills/aiguillage/
+cp -R fr/gemini/. ~/.agents/skills/aiguillage/
 ```
 
 Pour n’offrir le skill qu’à un seul projet, copiez-le plutôt dans le projet : `.claude/skills/aiguillage` pour Claude Code, `.agents/skills/aiguillage` pour Antigravity.
@@ -89,7 +91,7 @@ Ouvrez une nouvelle session pour que l’outil prenne le skill en compte.
 
 ```sh
 git pull
-cp claude/SKILL.md ~/.claude/skills/aiguillage/
+cp fr/claude/SKILL.md ~/.claude/skills/aiguillage/
 ```
 
 ## Utiliser
@@ -178,12 +180,21 @@ Le fichier de réglages d’un projet (`.claude/aiguillage.md`, `.codex/aiguilla
 
 Les noms de modèles des tables sont ceux que chaque outil proposait quand elles ont été écrites. Remplacez-les par ce que votre outil et votre abonnement proposent.
 
+## Langues
+
+Les skills existent en deux langues :
+
+- en français, dans [`fr/`](fr). C’est la version d’origine, décrite ici ;
+- en anglais, dans [`claude/`](claude), [`codex/`](codex) et [`gemini/`](gemini), décrite dans [README.md](README.md). Sa table s’appelle `routing.md`, et ses noms de lignes et ses commandes `config` sont en anglais.
+
+La langue du skill est celle de ses instructions et de ses commandes `config`. Vous pouvez donner votre tâche à l’agent dans n’importe quelle langue.
+
 ## Limites
 
 - Le skill règle le modèle des sous-agents qu’il lance, pas celui de votre session. La session lit tout ce que les sous-agents rendent, à son propre prix. Choisissez le modèle de la session avant de commencer une tâche.
 - Déléguer a un coût : chaque sous-agent relit les fichiers, et chaque passage de relais perd du détail. C’est pourquoi les petites tâches restent dans la session.
 - Les tables sont des réglages raisonnés, pas mesurés. La variante Claude Code rapporte ce que chaque sous-agent a consommé pour que vous puissiez régler la table sur des faits.
-- Les repères de prix de `claude/repartition.md` portent la date de leur relevé. Vérifiez-les avant de vous y fier.
+- Les repères de prix de `fr/claude/repartition.md` portent la date de leur relevé. Vérifiez-les avant de vous y fier.
 
 ## Licence
 
