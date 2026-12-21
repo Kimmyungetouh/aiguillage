@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-labelledby="title desc">
+  <title id="title">Aiguillage</title>
+  <desc id="desc">A railway schematic: one track enters from the left and a set of points splits it into three tracks. The top track, plan, is the boldest; the middle track, code, is lighter; the bottom track, tests, is the thinnest.</desc>
+
+  <!-- Light theme. Neutrals: ink #1f2328, muted #59636e, grey #8c959f.
+       Accent: vermilion #d9480f, with a lighter tint #dd7445 for the middle track. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Three tracks leave the points at (520,160) and end at stations at x=1030; drawn from weakest to strongest -->
+    <path d="M520 160 C 620 160, 640 240, 740 240 L 1030 240" stroke="#8c959f" stroke-width="5"/>
+    <path d="M520 160 L 1030 160" stroke="#dd7445" stroke-width="7"/>
+    <path d="M520 160 C 620 160, 640 80, 740 80 L 1030 80" stroke="#d9480f" stroke-width="10"/>
+
+    <!-- The single incoming track -->
+    <path d="M0 160 L 520 160" stroke="#1f2328" stroke-width="10"/>
+  </g>
+
+  <!-- The points (the switch itself) -->
+  <circle cx="520" cy="160" r="11" fill="#1f2328"/>
+
+  <!-- Terminal stations: hollow rings on the track colour -->
+  <g fill="#ffffff">
+    <circle cx="1030" cy="80" r="13" stroke="#d9480f" stroke-width="6"/>
+    <circle cx="1030" cy="160" r="12" stroke="#dd7445" stroke-width="5"/>
+    <circle cx="1030" cy="240" r="11" stroke="#8c959f" stroke-width="4"/>
+  </g>
+
+  <!-- Station labels, left-aligned after each station -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" text-anchor="start">
+    <text x="1064" y="93" fill="#1f2328" font-weight="600">plan</text>
+    <text x="1064" y="173" fill="#59636e">code</text>
+    <text x="1064" y="253" fill="#59636e">tests</text>
+  </g>
+
+  <!-- Wordmark, sitting above the incoming track like a station name -->
+  <text x="64" y="116" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="-1" fill="#1f2328">Aiguillage</text>
+</svg>

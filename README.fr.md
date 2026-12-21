@@ -1,4 +1,13 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img src="assets/banner-light.svg" alt="Aiguillage : une voie se sépare en trois, vers plan, code et tests" width="830">
+  </picture>
+</p>
+
 # Aiguillage
+
+[![Check](https://github.com/Kimmyungetouh/aiguillage/actions/workflows/check.yml/badge.svg)](https://github.com/Kimmyungetouh/aiguillage/actions/workflows/check.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md)
 
@@ -18,6 +27,34 @@ Tous les modèles d’une famille savent écrire du code, mais ils ne coûtent p
 Le but est un résultat de qualité comparable pour moins de temps et d’argent. Cela ne dépasse pas ce que ferait le meilleur modèle seul.
 
 ## Ce que fait l’agent
+
+```mermaid
+flowchart TD
+    task(["Votre tâche"]) --> gauge{"Jauge"}
+    gauge -->|"petite"| direct["La session s’en charge"]
+    gauge -->|"courante ou délicate"| search["Trouver les fichiers"]
+    search --> plan["Planifier les morceaux"]
+    plan --> tests["Les tests d’abord, quand le morceau se teste"]
+    tests --> write["Écrire le morceau jusqu’à ce que ses tests passent"]
+    write -->|"morceau suivant"| tests
+    write -->|"tous les morceaux écrits"| suite["Lancer les outils et la suite complète"]
+    suite --> review["Relecture par un autre agent"]
+    review --> report(["Compte rendu et journal"])
+    review -.->|"défauts à corriger"| write
+    write -.->|"deux échecs"| up["Monter à un modèle plus fort"]
+    up -.-> write
+
+    classDef strong fill:#c2410c,stroke:#c2410c,color:#ffffff
+    classDef mid fill:#d9480f,fill-opacity:0.22,stroke:#d9480f
+    classDef cheap fill:#8c959f,fill-opacity:0.22,stroke:#8c959f
+    classDef session fill:none,stroke:#8c959f,stroke-dasharray:4 3
+    class plan,review strong
+    class tests,write mid
+    class search,suite cheap
+    class task,gauge,direct,up,report session
+```
+
+L’orange plein est un modèle fort, l’orange clair un modèle intermédiaire, le gris le moins cher, et le contour en pointillés la session elle-même. Ce sont les couleurs du mode par défaut. Dans tous les modes, un morceau délicat est écrit par un modèle fort, jamais par le moins cher. Les étapes en détail :
 
 1. **Il jauge la tâche** et vous dit en une ligne où elle se range :
    - *petite* : quelques modifications, cible connue. L’agent la fait lui-même, sans sous-agent, car déléguer coûterait plus que le travail ;
@@ -202,6 +239,20 @@ Avec Claude Code, `scripts/measure.py` lit les transcripts que Claude Code garde
 python3 ~/aiguillage/scripts/measure.py            # le dernier lancement de /aiguillage dans ce projet
 python3 ~/aiguillage/scripts/measure.py --list     # les sessions de ce projet
 ```
+
+Sa sortie est du Markdown : les en-têtes sont en anglais, les étapes portent les noms de votre table. Voici le tableau principal d’un lancement et la ligne qui le suit, sur une session inventée : les chiffres sont un exemple, pas une mesure.
+
+| Step                   | What                   | Model  | Effort | Calls | Input | Cache write | Cache read | Output |   Cost |    Time |
+|------------------------|------------------------|--------|--------|------:|------:|------------:|-----------:|-------:|-------:|--------:|
+| Session                |                        | opus   | medium |    52 |   104 |     201,000 |  3,420,000 | 26,800 |  $2.91 |  19 min |
+| Recherche dans le code | export des commandes   | haiku  | low    |     9 |    18 |      41,000 |    210,000 |  3,900 | $0.009 |    50 s |
+| Tests : écriture       | cas de l’export        | sonnet | medium |    14 |    28 |      52,000 |    455,000 |  8,200 | $0.303 | 3.0 min |
+| Écriture courante      | point d’accès d’export | sonnet | medium |    31 |    62 |      88,000 |  1,640,000 | 24,500 | $0.793 | 7.0 min |
+| Tests : exécution      | suite complète         | haiku  | medium |     6 |    12 |      39,000 |    120,000 |  2,100 | $0.007 |    40 s |
+| Relecture              | diff de l’export       | opus   | high   |    10 |    20 |      61,000 |    380,000 |  7,400 | $0.605 | 2.5 min |
+| Total                  |                        |        |        |   122 |   244 |     482,000 |  6,225,000 | 72,900 |  $4.63 |         |
+
+The session itself is 63% of the cost ($2.91 of $4.63).
 
 Lancez-le depuis le dossier du projet où vous avez travaillé, ou nommez ce dossier avec `--project`. `~/aiguillage` désigne votre clone de ce dépôt. Le skill commence la description de chaque agent par le nom de sa ligne dans la table : c’est ainsi que le script distingue les étapes. Les coûts sont des prix d’API : sous abonnement, ils servent à comparer des lancements, ce n’est pas une facture.
 

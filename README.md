@@ -1,4 +1,13 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img src="assets/banner-light.svg" alt="Aiguillage: one track splits into three, towards plan, code and tests" width="830">
+  </picture>
+</p>
+
 # Aiguillage
+
+[![Check](https://github.com/Kimmyungetouh/aiguillage/actions/workflows/check.yml/badge.svg)](https://github.com/Kimmyungetouh/aiguillage/actions/workflows/check.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Français](README.fr.md)
 
@@ -18,6 +27,34 @@ Every model in a family can write code, but they do not cost the same, and the m
 The aim is a result of comparable quality for less time and money. It does not beat what the best model would do alone.
 
 ## What the agent does
+
+```mermaid
+flowchart TD
+    task(["Your task"]) --> gauge{"Gauge"}
+    gauge -->|"small"| direct["The session does it itself"]
+    gauge -->|"ordinary or delicate"| search["Find the files"]
+    search --> plan["Plan the pieces"]
+    plan --> tests["Tests first, when the piece can be tested"]
+    tests --> write["Write the piece until its tests pass"]
+    write -->|"next piece"| tests
+    write -->|"all pieces written"| suite["Run the tools and the full suite"]
+    suite --> review["Review by another agent"]
+    review --> report(["Report and journal"])
+    review -.->|"defects to fix"| write
+    write -.->|"two failures"| up["Move up to a stronger model"]
+    up -.-> write
+
+    classDef strong fill:#c2410c,stroke:#c2410c,color:#ffffff
+    classDef mid fill:#d9480f,fill-opacity:0.22,stroke:#d9480f
+    classDef cheap fill:#8c959f,fill-opacity:0.22,stroke:#8c959f
+    classDef session fill:none,stroke:#8c959f,stroke-dasharray:4 3
+    class plan,review strong
+    class tests,write mid
+    class search,suite cheap
+    class task,gauge,direct,up,report session
+```
+
+Solid orange is a strong model, tinted orange a middle model, grey the cheapest, and a dashed outline the session itself. These are the colours of the default mode. In every mode, a delicate piece is written by a strong model, never by the cheapest. The steps in detail:
 
 1. **Gauges the task** and tells you in one line where it stands:
    - *small*: a few changes, known target. The agent does it itself, with no sub-agent, because delegating would cost more than the work;
@@ -205,6 +242,20 @@ With Claude Code, `scripts/measure.py` reads the transcripts that Claude Code ke
 python3 ~/aiguillage/scripts/measure.py            # the last run of /aiguillage in this project
 python3 ~/aiguillage/scripts/measure.py --list     # the sessions of this project
 ```
+
+Its output is Markdown. Here is the main table of a run and the line that follows it, on a made-up session: the figures are an example, not a measurement.
+
+| Step             | What            | Model  | Effort | Calls | Input | Cache write | Cache read | Output |   Cost |    Time |
+|------------------|-----------------|--------|--------|------:|------:|------------:|-----------:|-------:|-------:|--------:|
+| Session          |                 | opus   | medium |    52 |   104 |     201,000 |  3,420,000 | 26,800 |  $2.91 |  19 min |
+| Code search      | order export    | haiku  | low    |     9 |    18 |      41,000 |    210,000 |  3,900 | $0.009 |    50 s |
+| Tests: writing   | export cases    | sonnet | medium |    14 |    28 |      52,000 |    455,000 |  8,200 | $0.303 | 3.0 min |
+| Ordinary writing | export endpoint | sonnet | medium |    31 |    62 |      88,000 |  1,640,000 | 24,500 | $0.793 | 7.0 min |
+| Tests: running   | full suite      | haiku  | medium |     6 |    12 |      39,000 |    120,000 |  2,100 | $0.007 |    40 s |
+| Review           | export diff     | opus   | high   |    10 |    20 |      61,000 |    380,000 |  7,400 | $0.605 | 2.5 min |
+| Total            |                 |        |        |   122 |   244 |     482,000 |  6,225,000 | 72,900 |  $4.63 |         |
+
+The session itself is 63% of the cost ($2.91 of $4.63).
 
 Run it from the folder of the project you worked in, or name that folder with `--project`. `~/aiguillage` stands for your clone of this repository. The skill starts the description of each agent with the name of its line in the table: this is how the script tells the steps apart. The costs are API prices: under a subscription they serve to compare runs, they are not a bill.
 
