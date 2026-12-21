@@ -23,13 +23,13 @@ Le but est un résultat de qualité comparable pour moins de temps et d’argent
    - *petite* : quelques modifications, cible connue. L’agent la fait lui-même, sans sous-agent, car déléguer coûterait plus que le travail ;
    - *courante* : plusieurs fichiers, un besoin clair, des modèles déjà présents dans le code ;
    - *délicate* : argent, sécurité, droits d’accès, concurrence, migration de données, interface publique, besoin flou, ou changement qui traverse beaucoup de modules.
-2. **Il planifie** : les morceaux, les fichiers de chacun, l’ordre, ce qui se réutilise, le critère qui dit qu’un morceau est fini, les risques, et quels morceaux sont délicats.
+2. **Il planifie** : les morceaux, les fichiers de chacun, l’ordre, ce qui se réutilise, le critère qui dit qu’un morceau est fini, les risques, et quels morceaux sont délicats. Quand les fichiers ne sont pas connus, une recherche peu chère les trouve d’abord, pour que le modèle qui planifie ne lise que les passages qui comptent.
 3. **Il écrit un morceau à la fois**, chacun confié au modèle de sa ligne dans la table, avec un brief qui nomme les fichiers à lire pour que le sous-agent ne dépense pas son budget à explorer.
 4. **Il construit une interface en trois temps** : une maquette réelle (feuille de style et balisage de chaque écran et de chaque état), puis le câblage, puis un contrôle visuel dans le navigateur.
-5. **Il teste** : choisir quoi tester revient à un modèle qui a du jugement ; lancer les tests et rapporter les échecs revient au moins cher.
-6. **Il fait relire le diff** par un autre agent que celui qui a écrit, sans lui donner les conclusions de l’auteur, puis il vérifie chaque défaut signalé avant de corriger.
+5. **Il teste** : choisir quoi tester revient à un modèle qui a du jugement. Pour un morceau délicat, les tests s’écrivent avant le code, et l’auteur les fait passer avant de rendre le morceau : un modèle moins cher se corrige ainsi lui-même au lieu d’attendre la relecture. Lancer la suite complète et rapporter les échecs revient au modèle le moins cher.
+6. **Il lance les outils, puis fait relire le diff** : le formateur, le lint, la vérification des types et la suite complète tournent d’abord, pour que le relecteur ne dépense pas sur ce qu’un outil trouve. La relecture est faite par un autre agent que celui qui a écrit, sans lui donner les conclusions de l’auteur, puis il vérifie chaque défaut signalé avant de corriger. Le relecteur n’est jamais un modèle plus faible que l’auteur.
 7. **Il s’adapte en cours de route** : après un nombre fixé d’échecs sur le même morceau, il monte à un modèle plus fort ; il demande un diagnostic en lecture seule quand la cause n’est pas comprise ; il descend les motifs répétés au modèle le moins cher ; il s’arrête et vous le dit quand le plafond échoue aussi.
-8. **Il rend compte** : ce qui est fait et vérifié, ce qui reste, et quel modèle a traité chaque étape.
+8. **Il rend compte** : ce qui est fait et vérifié, ce qui reste, et quel modèle a traité chaque étape. Il ajoute ensuite le lancement à un journal, pour que la table se règle sur des faits.
 
 L’agent ne fait cela que si vous le demandez. Les instructions de votre projet (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) passent avant le skill.
 
@@ -54,45 +54,42 @@ La variante Gemini nomme l’outil de sous-agents d’Antigravity (`invoke_subag
 Chaque variante demande un outil dont l’agent peut lancer des sous-agents et choisir leur modèle.
 
 ```sh
-git clone https://github.com/Kimmyungetouh/aiguillage.git
-cd aiguillage
+curl -fsSL https://raw.githubusercontent.com/Kimmyungetouh/aiguillage/main/install.sh | sh -s -- --lang fr
 ```
 
-Copiez ensuite la variante de votre outil. N’installez qu’une langue, car les deux versions portent le même nom de skill.
+Le script trouve les outils pris en charge sur votre machine (Claude Code, Codex, Gemini ou Antigravity) et installe le skill en français pour chacun. Ouvrez une nouvelle session pour que l’outil prenne le skill en compte.
 
-**Claude Code**
+Pour choisir les outils, nommez-les à la fin :
 
 ```sh
+# Claude Code et Codex seulement
+curl -fsSL https://raw.githubusercontent.com/Kimmyungetouh/aiguillage/main/install.sh | sh -s -- --lang fr claude codex
+```
+
+Sans `--lang fr`, le script installe la version anglaise. Les deux langues portent le même nom de skill : installer l’une remplace les instructions de l’autre.
+
+### Mettre à jour
+
+Relancez la même commande. Les instructions sont remplacées, et votre `repartition.md`, qui contient vos réglages, est conservé.
+
+### À la main
+
+Clonez le dépôt et copiez le dossier de votre outil :
+
+```sh
+git clone https://github.com/Kimmyungetouh/aiguillage.git
+cd aiguillage
 mkdir -p ~/.claude/skills/aiguillage
 cp -R fr/claude/. ~/.claude/skills/aiguillage/
 ```
 
-**Codex**
+| Outil | Dossier à copier | Destination |
+|---|---|---|
+| Claude Code | `fr/claude/` | `~/.claude/skills/aiguillage` |
+| Codex | `fr/codex/` | `~/.codex/skills/aiguillage` |
+| Gemini (Antigravity) | `fr/gemini/` | `~/.agents/skills/aiguillage` |
 
-```sh
-mkdir -p ~/.codex/skills/aiguillage
-cp -R fr/codex/. ~/.codex/skills/aiguillage/
-```
-
-**Gemini (Antigravity)**
-
-```sh
-mkdir -p ~/.agents/skills/aiguillage
-cp -R fr/gemini/. ~/.agents/skills/aiguillage/
-```
-
-Pour n’offrir le skill qu’à un seul projet, copiez-le plutôt dans le projet : `.claude/skills/aiguillage` pour Claude Code, `.agents/skills/aiguillage` pour Antigravity.
-
-Ouvrez une nouvelle session pour que l’outil prenne le skill en compte.
-
-### Mettre à jour
-
-`repartition.md` contient vos réglages. Pour mettre à jour sans les perdre, ne copiez que les instructions :
-
-```sh
-git pull
-cp fr/claude/SKILL.md ~/.claude/skills/aiguillage/
-```
+Pour n’offrir le skill qu’à un seul projet, copiez-le dans le projet : `.claude/skills/aiguillage` pour Claude Code, `.agents/skills/aiguillage` pour Antigravity.
 
 ## Utiliser
 
@@ -160,6 +157,7 @@ Les autres réglages :
 | Agents en parallèle | Le nombre maximal de sous-agents qui travaillent en même temps | toutes |
 | Essais avant de monter | Le nombre d’échecs sur un morceau avant de monter à un modèle plus fort | toutes |
 | Plafond de montée | Le modèle et l’effort les plus forts que l’agent peut atteindre en montant | Claude Code, Gemini |
+| Journal | Si chaque lancement est ajouté au journal du projet : `on` ou `off` | toutes |
 
 ## Régler la table
 
@@ -171,6 +169,8 @@ Modifiez `repartition.md` à la main, ou demandez-le à l’agent.
 | `/aiguillage config mode = high` | Change le mode par défaut |
 | `/aiguillage config low écriture courante = sonnet medium` | Modifie une case de la table |
 | `/aiguillage config projet <changement>` | Écrit le changement dans le fichier de réglages du projet courant |
+| `/aiguillage config journal` | Affiche ce que le journal dit de chaque étape et de chaque modèle |
+| `/aiguillage config journal = off` | Arrête de tenir le journal |
 
 Avec Gemini, une case ne contient qu’un modèle : `/aiguillage config low écriture courante = flash`.
 
@@ -178,7 +178,49 @@ Avec Codex, il n’y a pas de mode : `$aiguillage config écriture courante = gp
 
 Le fichier de réglages d’un projet (`.claude/aiguillage.md`, `.codex/aiguillage.md` ou `.agents/aiguillage.md`) ne contient que les lignes qu’il remplace, au même format que la table. Versionnez-le pour partager les réglages avec votre équipe.
 
-Les noms de modèles des tables sont ceux que chaque outil proposait quand elles ont été écrites. Remplacez-les par ce que votre outil et votre abonnement proposent.
+Les noms de modèles des tables sont ceux que chaque outil proposait quand elles ont été écrites. Remplacez-les par ce que votre outil et votre abonnement proposent. Chaque table liste en tête ses modèles du moins cher au plus fort : c’est la liste des valeurs acceptées, et l’ordre dans lequel monte un morceau en échec.
+
+## Mesurer
+
+Les tables sont des réglages raisonnés, pas mesurés. Pour les régler sur des faits, l’agent tient un journal : après chaque lancement, il ajoute une ligne par sous-agent à un fichier du projet, avec l’étape, le modèle, le nombre d’essais, le résultat, et les jetons et la durée quand l’outil les donne.
+
+| Outil | Journal |
+|---|---|
+| Claude Code | `.claude/aiguillage-journal.md` |
+| Codex | `.codex/aiguillage-journal.md` |
+| Gemini (Antigravity) | `.agents/aiguillage-journal.md` |
+
+`/aiguillage config journal` le lit et affiche, par étape et par modèle, combien de fois le modèle a échoué ou a dû monter. Il signale les cases que les faits contredisent et ne modifie rien.
+
+Le journal ne mesure pas tout : il contient ce que chaque sous-agent déclare, pas ce que la session principale a consommé.
+
+### La consommation réelle
+
+Avec Claude Code, `scripts/measure.py` lit les transcripts que Claude Code garde sur votre machine et donne les chiffres réels d’un lancement, session principale comprise : jetons, cache, coût aux prix de la table, et durée, pour la session et pour chaque agent. Il n’écrit rien et n’envoie rien. Il demande Python 3.7 ou plus récent, sans rien d’autre à installer ; le skill lui-même fonctionne sans Python.
+
+```sh
+python3 ~/aiguillage/scripts/measure.py            # le dernier lancement de /aiguillage dans ce projet
+python3 ~/aiguillage/scripts/measure.py --list     # les sessions de ce projet
+```
+
+Lancez-le depuis le dossier du projet où vous avez travaillé, ou nommez ce dossier avec `--project`. `~/aiguillage` désigne votre clone de ce dépôt. Le skill commence la description de chaque agent par le nom de sa ligne dans la table : c’est ainsi que le script distingue les étapes. Les coûts sont des prix d’API : sous abonnement, ils servent à comparer des lancements, ce n’est pas une facture.
+
+### Comparer avec et sans le skill
+
+Ni le journal ni une mesure seule ne disent ce que la tâche aurait coûté sans le skill. Pour le savoir, faites la même tâche des deux façons :
+
+1. Choisissez une tâche qui a des tests, et notez le commit de départ.
+2. Depuis ce commit, conduisez la tâche avec `/aiguillage` dans une nouvelle session, sur sa propre branche.
+3. Depuis le même commit, faites la tâche sans le skill dans une autre nouvelle session, sur une autre branche.
+4. Lancez les tests sur les deux branches, puis comparez ce que les deux sessions ont consommé :
+
+```sh
+python3 ~/aiguillage/scripts/measure.py 1a2b3c4d 9f8e7d6c:whole
+```
+
+`1a2b3c4d` et `9f8e7d6c` sont les débuts des identifiants des deux sessions, tels que `--list` les affiche ; `:whole` mesure une session entière, pour celle qui n’appelle jamais le skill. Une seule tâche prouve peu : le même modèle n’écrit pas deux fois le même code. Comparez sur plusieurs tâches avant de changer la table.
+
+Versionnez le journal pour partager les mesures avec votre équipe, ou ajoutez-le à votre `.gitignore`.
 
 ## Langues
 
@@ -193,7 +235,7 @@ La langue du skill est celle de ses instructions et de ses commandes `config`. V
 
 - Le skill règle le modèle des sous-agents qu’il lance, pas celui de votre session. La session lit tout ce que les sous-agents rendent, à son propre prix. Choisissez le modèle de la session avant de commencer une tâche.
 - Déléguer a un coût : chaque sous-agent relit les fichiers, et chaque passage de relais perd du détail. C’est pourquoi les petites tâches restent dans la session.
-- Les tables sont des réglages raisonnés, pas mesurés. La variante Claude Code rapporte ce que chaque sous-agent a consommé pour que vous puissiez régler la table sur des faits.
+- Les tables sont des réglages raisonnés, pas mesurés. Le journal sert à les corriger : voir [Mesurer](#mesurer).
 - Les repères de prix de `fr/claude/repartition.md` portent la date de leur relevé. Vérifiez-les avant de vous y fier.
 
 ## Licence

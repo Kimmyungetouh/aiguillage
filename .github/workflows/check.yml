@@ -1,0 +1,34 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The copies of the skill agree
+        run: python3 scripts/check.py
+
+      - name: The measure reads a transcript
+        run: python3 scripts/test_measure.py
+
+      - name: The installer is valid shell
+        run: sh -n install.sh
+
+      - name: The installer installs both languages
+        run: |
+          home=$(mktemp -d)
+          HOME="$home" sh install.sh claude codex gemini
+          diff -r "$home/.claude/skills/aiguillage" claude
+          diff -r "$home/.codex/skills/aiguillage" codex
+          diff -r "$home/.agents/skills/aiguillage" gemini
+          home=$(mktemp -d)
+          HOME="$home" sh install.sh --lang fr claude codex gemini
+          diff -r "$home/.claude/skills/aiguillage" fr/claude
+          diff -r "$home/.codex/skills/aiguillage" fr/codex
+          diff -r "$home/.agents/skills/aiguillage" fr/gemini

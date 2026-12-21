@@ -23,13 +23,13 @@ The aim is a result of comparable quality for less time and money. It does not b
    - *small*: a few changes, known target. The agent does it itself, with no sub-agent, because delegating would cost more than the work;
    - *ordinary*: several files, a clear need, patterns already in the code;
    - *delicate*: money, security, access rights, concurrency, data migration, a public interface, an unclear need, or a change that crosses many modules.
-2. **Plans**: the pieces, the files of each one, the order, what can be reused, the criterion that says a piece is finished, the risks, and which pieces are delicate.
+2. **Plans**: the pieces, the files of each one, the order, what can be reused, the criterion that says a piece is finished, the risks, and which pieces are delicate. When the files are not known, a cheap search finds them first, so the model that plans reads only the passages that matter.
 3. **Writes one piece at a time**, each given to the model of its line in the table, with a brief that names the files to read so the sub-agent does not spend its budget exploring.
 4. **Builds a user interface in three passes**: a real mock-up (stylesheet and markup of every screen and state), then the wiring, then a visual check in the browser.
-5. **Tests**: choosing what to test goes to a model with judgment; running the tests and reporting failures goes to the cheapest one.
-6. **Has the diff reviewed** by a different agent from the one that wrote it, without telling it the author's conclusions, then checks each reported defect before fixing anything.
+5. **Tests**: choosing what to test goes to a model with judgment. For a delicate piece the tests are written before the code, and the writer makes them pass before it hands the piece back, so a cheaper model corrects itself instead of waiting for the review. Running the full suite and reporting failures goes to the cheapest model.
+6. **Runs the tools, then has the diff reviewed**: the formatter, the lint, the type check and the full suite run first, so the reviewer does not spend on what a tool finds. The review is done by a different agent from the one that wrote it, without telling it the author's conclusions, then checks each reported defect before fixing anything. The reviewer is never a weaker model than the author.
 7. **Adapts along the way**: after a set number of failures on the same piece it moves up to a stronger model, it asks for a read-only diagnosis when the cause is not understood, it moves repeated patterns down to the cheapest model, and it stops and tells you when the ceiling fails too.
-8. **Reports**: what is done and verified, what remains, and which model handled each step.
+8. **Reports**: what is done and verified, what remains, and which model handled each step. It then adds the run to a journal, so the table can be tuned on facts.
 
 The agent only does this when you ask. The instructions of your project (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) take precedence over the skill.
 
@@ -54,47 +54,47 @@ The Gemini variant names the sub-agent tool of Antigravity (`invoke_subagent`). 
 Each variant needs a tool whose agent can start sub-agents and choose their model.
 
 ```sh
-git clone https://github.com/Kimmyungetouh/aiguillage.git
-cd aiguillage
+curl -fsSL https://raw.githubusercontent.com/Kimmyungetouh/aiguillage/main/install.sh | sh
 ```
 
-Then copy the variant of your tool.
+The script finds the supported tools on your machine (Claude Code, Codex, Gemini or Antigravity) and installs the skill for each of them, in English. Start a new session so the tool picks the skill up.
 
-**Claude Code**
+To choose the tools or the language, add them after `sh -s --`:
 
 ```sh
+# Claude Code and Codex only
+curl -fsSL https://raw.githubusercontent.com/Kimmyungetouh/aiguillage/main/install.sh | sh -s -- claude codex
+
+# The French version
+curl -fsSL https://raw.githubusercontent.com/Kimmyungetouh/aiguillage/main/install.sh | sh -s -- --lang fr
+```
+
+Both languages carry the same skill name, so installing one replaces the instructions of the other.
+
+### Update
+
+Run the same command again. The instructions are replaced, and your `routing.md`, which holds your settings, is kept.
+
+### By hand
+
+Clone the repository and copy the folder of your tool:
+
+```sh
+git clone https://github.com/Kimmyungetouh/aiguillage.git
+cd aiguillage
 mkdir -p ~/.claude/skills/aiguillage
 cp -R claude/. ~/.claude/skills/aiguillage/
 ```
 
-**Codex**
+| Tool | Folder to copy | Destination |
+|---|---|---|
+| Claude Code | `claude/` | `~/.claude/skills/aiguillage` |
+| Codex | `codex/` | `~/.codex/skills/aiguillage` |
+| Gemini (Antigravity) | `gemini/` | `~/.agents/skills/aiguillage` |
 
-```sh
-mkdir -p ~/.codex/skills/aiguillage
-cp -R codex/. ~/.codex/skills/aiguillage/
-```
+The French version is in [`fr/`](fr): copy `fr/claude`, `fr/codex` or `fr/gemini` instead.
 
-**Gemini (Antigravity)**
-
-```sh
-mkdir -p ~/.agents/skills/aiguillage
-cp -R gemini/. ~/.agents/skills/aiguillage/
-```
-
-To make the skill available in one project only, copy it into the project instead: `.claude/skills/aiguillage` for Claude Code, `.agents/skills/aiguillage` for Antigravity.
-
-These folders hold the English version. The French version is in [`fr/`](fr): to install it, use `fr/claude`, `fr/codex` or `fr/gemini` in the commands above. Install one language only, because both versions carry the same skill name.
-
-Start a new session so the tool picks the skill up.
-
-### Update
-
-`routing.md` holds your settings. To update without losing them, copy only the instructions:
-
-```sh
-git pull
-cp claude/SKILL.md ~/.claude/skills/aiguillage/
-```
+To make the skill available in one project only, copy it into the project: `.claude/skills/aiguillage` for Claude Code, `.agents/skills/aiguillage` for Antigravity.
 
 ## Use
 
@@ -160,6 +160,7 @@ And these are the other settings:
 | Parallel agents | The largest number of sub-agents working at the same time | all |
 | Tries before moving up | The number of failures on a piece before moving up to a stronger model | all |
 | Move-up ceiling | The strongest model and effort the agent may reach by moving up | Claude Code, Gemini |
+| Journal | Whether each run is added to the journal of the project: `on` or `off` | all |
 
 ## Tune the table
 
@@ -171,6 +172,8 @@ Edit `routing.md` by hand, or ask the agent.
 | `/aiguillage config mode = high` | Changes the default mode |
 | `/aiguillage config low ordinary writing = sonnet medium` | Changes one cell of the table |
 | `/aiguillage config project <change>` | Writes the change in the settings file of the current project |
+| `/aiguillage config journal` | Shows what the journal says about each step and model |
+| `/aiguillage config journal = off` | Stops keeping the journal |
 
 With Gemini a cell holds a model only: `/aiguillage config low ordinary writing = flash`.
 
@@ -178,7 +181,49 @@ With Codex there is no mode: `$aiguillage config ordinary writing = gpt-6.2-sol 
 
 The settings file of a project (`.claude/aiguillage.md`, `.codex/aiguillage.md` or `.agents/aiguillage.md`) holds only the lines it replaces, in the same format as the table. Commit it to share the settings with your team.
 
-The model names in the tables are the ones each tool offered when the tables were written. Replace them with what your tool and your subscription offer.
+The model names in the tables are the ones each tool offered when the tables were written. Replace them with what your tool and your subscription offer. Each table lists its models from the cheapest to the strongest at its top: this is the list of accepted values, and the order in which a failing piece moves up.
+
+## Measure
+
+The tables are reasoned settings, not measured ones. To tune them on facts, the agent keeps a journal: after each run it adds one row per sub-agent to a file of the project, with the step, the model, the number of tries, the result, and the tokens and duration when the tool reports them.
+
+| Tool | Journal |
+|---|---|
+| Claude Code | `.claude/aiguillage-journal.md` |
+| Codex | `.codex/aiguillage-journal.md` |
+| Gemini (Antigravity) | `.agents/aiguillage-journal.md` |
+
+`/aiguillage config journal` reads it and shows, for each step and model, how often the model failed or had to move up. It points out the cells the facts argue against and changes nothing.
+
+The journal does not measure everything: it holds what each sub-agent reports, not what the main session consumed.
+
+### The real consumption
+
+With Claude Code, `scripts/measure.py` reads the transcripts that Claude Code keeps on your machine and gives the real figures of a run, the main session included: tokens, cache, cost at the prices of the table, and time, for the session and for each agent. It writes nothing and sends nothing. It needs Python 3.7 or later, with nothing else to install; the skill itself works without Python.
+
+```sh
+python3 ~/aiguillage/scripts/measure.py            # the last run of /aiguillage in this project
+python3 ~/aiguillage/scripts/measure.py --list     # the sessions of this project
+```
+
+Run it from the folder of the project you worked in, or name that folder with `--project`. `~/aiguillage` stands for your clone of this repository. The skill starts the description of each agent with the name of its line in the table: this is how the script tells the steps apart. The costs are API prices: under a subscription they serve to compare runs, they are not a bill.
+
+### Compare with and without the skill
+
+Neither the journal nor one measure says what the task would have cost without the skill. To know that, do the same task both ways:
+
+1. Choose a task that has tests, and note the commit you start from.
+2. From that commit, lead the task with `/aiguillage` in a new session, on its own branch.
+3. From the same commit, do the task without the skill in another new session, on another branch.
+4. Run the tests on both branches, then compare what the two sessions consumed:
+
+```sh
+python3 ~/aiguillage/scripts/measure.py 1a2b3c4d 9f8e7d6c:whole
+```
+
+`1a2b3c4d` and `9f8e7d6c` are the starts of the two session ids, as `--list` shows them; `:whole` measures a whole session, for the one that never calls the skill. One task proves little: the same model does not write the same code twice. Compare on several tasks before you change the table.
+
+Commit the journal to share the measurements with your team, or add it to your `.gitignore`.
 
 ## Languages
 
@@ -193,7 +238,7 @@ The language of the skill is the language of its instructions and of its `config
 
 - The skill sets the model of the sub-agents it starts, not the model of your session. The session reads everything the sub-agents return, at its own price. Choose the session model before you start a task.
 - Delegating has a cost: each sub-agent reads the files again, and each handover loses some detail. This is why small tasks stay in the session.
-- The tables are reasoned settings, not measured ones. The Claude Code variant reports what each sub-agent consumed so you can adjust the table on facts.
+- The tables are reasoned settings, not measured ones. The journal is there to correct them: see [Measure](#measure).
 - The price benchmarks in `claude/routing.md` carry the date they were recorded. Check them before you rely on them.
 
 ## License

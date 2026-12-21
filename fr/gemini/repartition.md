@@ -2,11 +2,12 @@
 
 Table lue par le skill `aiguillage` à chaque lancement. Elle se modifie à la main ou par `/aiguillage config <changement>`.
 
-Modèles (`Model` de `invoke_subagent`) : `flash_lite`, `flash`, `pro`, `inherit`.
+Modèles (`Model` de `invoke_subagent`), du moins cher au plus fort : `flash_lite`, `flash`, `pro`. `inherit` est accepté aussi. Ce sont les valeurs acceptées, et l'ordre dans lequel monte un morceau en échec.
 
 Le mode (`low`, `medium`, `high`) choisit la colonne.
 
 - Mode par défaut : medium
+- Journal : on
 
 | Étape | low | medium | high | Type | Pour quoi |
 |---|---|---|---|---|---|

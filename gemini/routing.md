@@ -2,11 +2,12 @@
 
 Table read by the `aiguillage` skill at every run. Change it by hand or with `/aiguillage config <change>`.
 
-Models (`Model` of `invoke_subagent`): `flash_lite`, `flash`, `pro`, `inherit`.
+Models (`Model` of `invoke_subagent`), from the cheapest to the strongest: `flash_lite`, `flash`, `pro`. `inherit` is accepted too. These are the accepted values, and the order in which a failing piece moves up.
 
 The mode (`low`, `medium`, `high`) selects the column.
 
 - Default mode: medium
+- Journal: on
 
 | Step | low | medium | high | Type | What for |
 |---|---|---|---|---|---|

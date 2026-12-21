@@ -2,11 +2,12 @@
 
 Table lue par le skill `aiguillage` à chaque lancement. Elle se modifie à la main ou par `/aiguillage config <changement>`.
 
-Modèles : `fable`, `opus`, `sonnet`, `haiku`. Efforts : `low`, `medium`, `high`, `xhigh`, `max`.
+Modèles, du moins cher au plus fort : `haiku`, `sonnet`, `opus`, `fable`. Efforts, du plus bas au plus haut : `low`, `medium`, `high`, `xhigh`, `max`. Ce sont les valeurs acceptées, et l'ordre dans lequel monte un morceau en échec.
 
 Le mode (`low`, `medium`, `high`) choisit la colonne. Ce n'est pas l'effort : chaque case donne un modèle puis un effort.
 
 - Mode par défaut : medium
+- Journal : on
 
 | Étape | low | medium | high | Pour quoi |
 |---|---|---|---|---|

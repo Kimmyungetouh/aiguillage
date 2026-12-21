@@ -22,15 +22,15 @@ Depending on the request:
 
 ## The modes
 
-The mode sets how much is paid to be sure of the result. It selects a column of the table: the models, when the review happens, the number of parallel agents and the move-up ceiling.
+The mode sets how much is paid to be sure of the result. It selects a column of the table: the models, when the review happens, the number of parallel agents and the move-up ceiling. The table says which models; the descriptions below only say what each mode is for.
 
-- **low**: the cheapest setting that holds up. `flash_lite` writes the ordinary code and searches, `flash` plans and reviews, `pro` only serves for the delicate pieces and the diagnosis. For a prototype, an internal tool, code that its tests check easily.
-- **medium**: the everyday setting. `pro` plans and reviews, `flash` writes the ordinary code.
-- **high**: when a mistake is expensive. `pro` plans, writes the delicate pieces and reviews; each delicate piece is reviewed as soon as it is written.
+- **low**: the cheapest setting that holds up. The cheapest model writes the ordinary code and searches, a middle model plans and reviews, the strongest only serves for the delicate pieces and the diagnosis. For a prototype, an internal tool, code that its tests check easily.
+- **medium**: the everyday setting. The strongest model plans and reviews, a middle model writes the ordinary code.
+- **high**: when a mistake is expensive. The strongest model plans, writes the delicate pieces and reviews; each delicate piece is reviewed as soon as it is written.
 
 In the three modes, the rule is the same: the strongest model of the mode goes where it reads little and decides a lot (plan, review, diagnosis), the cheapest goes where it reads or repeats a lot (search, running the tests, repeated patterns).
 
-The mode never lowers the guard on a delicate piece: even in `low`, it goes to the "Delicate writing" line, not to `flash_lite`.
+The mode never lowers the guard on a delicate piece: even in `low`, it goes to the "Delicate writing" line, not to the cheapest model.
 
 Announce the mode in one line at the start. If the task is delicate and the mode is `low`, say so once and suggest `medium`, then continue in the requested mode.
 
@@ -55,6 +55,8 @@ In Antigravity, read-only subagents use `TypeName: "research"`, and those that m
 - In `low` mode, for an ordinary task, write the breakdown yourself in a few lines, without a subagent.
 - Otherwise, hand the plan to a `research` subagent with the `Model` of the "Plan" line.
 
+Whoever plans does not look for the files. When the files concerned are not known and finding them means reading widely, first start a `research` subagent of the "Code search" line: it returns the paths and the passages that matter (file, lines, one line on what is there), never the content. The plan is built from these passages, and the planner reads further only what a passage leads to.
+
 The plan returns: the pieces, the files of each one with the passages to read, the order, what can be reused in the code, the criterion that says a piece is finished, the risks, and which pieces are delicate.
 
 For a delicate task, show the plan to the user before writing as soon as it contains a choice that is theirs to make.
@@ -70,7 +72,9 @@ The `Prompt` of a writing subagent always contains:
 - what already exists and must be reused;
 - the project rules that apply here, and any skill or rules document of the area touched;
 - what it must not touch;
-- what it must return: files modified, what it verified, what it could not verify. Nothing else: no file content, no full log.
+- the command that checks the piece (its tests, the type check, the lint): it runs it and makes it pass before returning, unless the project reserves it for the main session;
+- the tests written before the piece, when there are some: it makes them pass without modifying them, and if one of them seems wrong it says so instead of changing it;
+- what it must return: files modified, what it verified and with which result, what it could not verify, and the exact output of what still fails. Nothing else: no file content, no full log.
 
 Keep a piece in the session when it depends on many things said in the conversation: the handover would lose them.
 
@@ -89,16 +93,19 @@ A screen that follows a pattern already present in the code (administration list
 ### Tests
 
 - Writing tests takes judgment (what to test, which edge cases): "Tests: writing" line (`TypeName: "self"`).
-- Running the tests and sorting the failures is mechanical: "Tests: running" line (`TypeName: "self"`). The subagent returns the command it ran, the count of passes and failures, and the exact output of the failures. It fixes nothing.
+- The tests come before the piece when the criterion that says it is finished can be written as tests: always for a delicate piece, and for an ordinary piece whose behaviour can be tested in a project that already has tests of this kind. They are written from the plan, and they must fail because the piece is missing, not for another reason. A cheaper model can then write the piece: it corrects itself against the tests instead of waiting for the review.
+- The author of a piece runs the tests of that piece and makes them pass before returning. If they are still red after its corrections, it returns the exact output instead of persisting.
+- Running the full suite and sorting the failures is mechanical: "Tests: running" line (`TypeName: "self"`). The subagent returns the command it ran, the count of passes and failures, and the exact output of the failures. It fixes nothing.
 - If the command is known and its output short, run it yourself: a subagent would cost more than reading the result.
 - If the project reserves building or testing for the main session, run them yourself.
 
-After each piece, run the tests of that piece. The full suite runs once, at the end, before the review.
+The tests a writer reports as passing are not run again piece by piece: the full suite runs once, at the end, before the review, and it is the one that counts.
 
 ### Review
 
-Always by a subagent other than the one that wrote (`TypeName: "research"`), with the `Model` of the "Review" line, at the moment given by "Review: timing".
+Always by a subagent other than the one that wrote (`TypeName: "research"`), with the `Model` of the "Review" line, at the moment given by "Review: timing". The reviewer is never weaker than the author: a piece written by a stronger model than the one of the "Review" line is reviewed by the model that wrote it.
 
+- Before the review, run what the project has that finds defects without a model: formatter, lint, type check, build, full suite. What they report is fixed first, by the author of the piece. The reviewer receives a diff that passes them and is told which ones ran: it does not spend on what a tool finds.
 - Give it the diff, the criteria that say the work is finished and the project rules. Do not give it your conclusions: a guided reading confirms what it is told.
 - Ask for precise defects: file, line, scenario that fails.
 - Verify each defect yourself before fixing. A reviewer is wrong in the same tone as it is right.
@@ -110,12 +117,13 @@ For a small task, the review is your own reading of the diff.
 - **The brief avoids exploration.** A subagent that looks for its files spends more on reading than on writing. Give the paths and, when the plan knows them, the passages.
 - **What comes back is short.** Everything a subagent returns is read again by the session at every following turn, at the price of the session's model.
 - **A correction goes back to its author.** As long as the subagent that wrote the piece can be reached, send it the failure with the exact output through `send_message` (with its `conversationId`): it already has the files in context. A new subagent is only started to move up a level.
-- **Bulk reading goes to `flash_lite`.** Search, inventory, reading logs: "Code search" (`TypeName: "research"`) and "Tests: running" lines. Do not read large files yourself to prepare a brief.
+- **Bulk reading goes to the cheapest model.** Search, inventory, reading logs: "Code search" (`TypeName: "research"`) and "Tests: running" lines. Do not read large files yourself to prepare a brief.
+- **A tool before a model.** What a command can check (tests, types, lint, build) is never asked of a model. A model reads what the tools cannot judge.
 - **No subagent for less than its brief.** If writing the brief takes more than making the change, make the change.
 
 ## 4. Adapt along the way
 
-- **Move up.** After "Tries before moving up" failures on the same piece at the same level (tests still red, review that rejects), go to the next model in the order `flash_lite` → `flash` → `pro`, without going beyond "Move-up ceiling". Give the new subagent what was tried and why it failed. Never one more try at the same level.
+- **Move up.** After "Tries before moving up" failures on the same piece at the same level (tests still red, review that rejects), go to the next stronger model in the order the table gives, without going beyond "Move-up ceiling". Give the new subagent what was tried and why it failed. Never one more try at the same level.
 - **Diagnose.** If the cause of the failure is not understood, do not have the piece rewritten: first start a `research` subagent of the "Diagnosis" line that looks for the cause without modifying anything.
 - **Move down.** When a pattern repeats and its first occurrence is validated, the following ones go to the "Mechanical writing" line.
 - **Go back to the plan.** If you cannot write a clear brief, or if a piece shows that the plan is wrong, the plan is not ready: rework it instead of pushing on.
@@ -134,14 +142,32 @@ For a small task, the review is your own reading of the diff.
 - What remains or could not be verified, said as it is.
 - The mode, then one line per step: which model, and the moves up if there were any.
 
+## 7. Journal
+
+After the report, add the run to `.agents/aiguillage-journal.md` in the project, unless the table or the project settings say `Journal: off`. Create the file with its header row if it does not exist. One row per subagent started, plus one row for the session:
+
+```text
+| Date | Task | Mode | Step | Model | Tries | Tokens | Duration | Result |
+```
+
+- Date: today's date, year-month-day. Task: a few words, the same on every row of the run.
+- Step: the name of the line in the table; `Session` for the row of the session.
+- Tries: how many tries this subagent made on its piece.
+- Tokens and Duration: what the result of the subagent gives; leave empty what it does not give. Never estimate.
+- Result: `ok`, `failed`, or `moved up` when the piece went on to a stronger model.
+
+Write no row for a small task done without a subagent. Say in the report that the journal was updated.
+
 ## Settings
 
 - `config` alone: show the table in force and the default mode, pointing out what the project replaces.
 - `config mode = <mode>`: change the default mode.
 - `config <mode> <step> = <model>`: change one cell of [routing.md](./routing.md), then show the changed line. Example: `config low ordinary writing = flash`. Without a named mode, the change applies to the default mode, and you say so.
 - `config project <change>`: write the change in `.agents/aiguillage.md` of the current project, which contains only what it replaces, in the same format as the table.
+- `config journal`: read `.agents/aiguillage-journal.md` and show, for each step and model, the number of subagents, the failures, the moves up and the tokens. Point out the cells the facts argue against: a model that often fails or moves up on a step, or a model that never fails where a cheaper one could be tried. Change nothing.
+- `config journal = on` or `off`: change the "Journal" line of the table.
 
-Accepted modes: `low`, `medium`, `high`. Accepted models: `flash_lite`, `flash`, `pro`, `inherit`. Refuse any other value and recall these lists.
+Accepted modes: `low`, `medium`, `high`. Accepted models: the ones the table lists at its top. Refuse any other value and recall these lists.
 
 ## Limits to know
 

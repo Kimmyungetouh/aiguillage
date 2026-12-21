@@ -21,5 +21,6 @@
 |---|---|
 | Agents en parallèle | 3 |
 | Essais avant de monter | 2 |
+| Journal | on |
 
 Pour un morceau en échec, monte de `gpt-6.1-terra` à `gpt-6.2-sol`, puis à `gpt-6.2-astra`, en conservant l’effort s’il est disponible. Au dernier modèle, ou pour un modèle personnalisé hors de cette liste, monte d’un cran parmi les efforts qu’il accepte, dans l’ordre `low`, `medium`, `high`, `xhigh`, `max`, `ultra`. Utilise uniquement les combinaisons offertes par la session.

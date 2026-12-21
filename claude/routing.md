@@ -2,11 +2,12 @@
 
 Table read by the `aiguillage` skill at every run. Change it by hand or with `/aiguillage config <change>`.
 
-Models: `fable`, `opus`, `sonnet`, `haiku`. Efforts: `low`, `medium`, `high`, `xhigh`, `max`.
+Models, from the cheapest to the strongest: `haiku`, `sonnet`, `opus`, `fable`. Efforts, from the lowest to the highest: `low`, `medium`, `high`, `xhigh`, `max`. These are the accepted values, and the order in which a failing piece moves up.
 
 The mode (`low`, `medium`, `high`) selects the column. It is not the effort: each cell gives a model, then an effort.
 
 - Default mode: medium
+- Journal: on
 
 | Step | low | medium | high | What for |
 |---|---|---|---|---|
