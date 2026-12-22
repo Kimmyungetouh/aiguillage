@@ -38,9 +38,9 @@ Annonce le mode en une ligne au début. Si la tâche est délicate et le mode `l
 
 Dis à l'utilisateur, en une ligne, dans quelle catégorie tu la ranges et pourquoi.
 
-- **Petite** : quelques modifications, cible connue, rien d'ambigu. Fais-la toi-même, sans sous-agent, quel que soit le mode. Déléguer coûterait plus que le travail.
+- **Petite** : quelques modifications, cible connue, rien d'ambigu, et aucun point de la liste délicate. Fais-la toi-même, sans sous-agent, quel que soit le mode. Déléguer coûterait plus que le travail.
 - **Courante** : plusieurs fichiers, besoin clair, modèles déjà présents dans le code.
-- **Délicate** : au moins un de ces points. Argent ou paiement. Sécurité, authentification, droits. Concurrence, verrous, files. Migration ou transformation de données. Interface publique dont d'autres dépendent. Besoin flou ou contradictoire. Changement qui traverse beaucoup de modules.
+- **Délicate** : au moins un de ces points. Argent ou paiement. Sécurité, authentification, droits. Concurrence, verrous, files. Migration ou transformation de données. Interface publique dont d'autres dépendent. Besoin flou ou contradictoire. Changement qui traverse beaucoup de modules. Un seul point suffit, même pour une ligne modifiée : délicate l'emporte sur petite. Tu peux écrire toi-même un changement aussi court, avec ses tests, si ton modèle n'est pas plus faible que celui de la ligne « Écriture délicate », mais un autre sous-agent le relit toujours.
 
 Une même tâche peut mêler des morceaux courants et des morceaux délicats : la jauge se refait morceau par morceau à l'étape d'écriture.
 
@@ -72,6 +72,7 @@ Le `Prompt` d'un sous-agent d'écriture contient toujours :
 - ce qui existe déjà et doit être réutilisé ;
 - les règles du projet qui s'appliquent ici, et tout skill ou document de règles de la zone touchée ;
 - ce qu'il ne doit pas toucher ;
+- la règle sur les secrets : un mot de passe, une clé ou un jeton se nomme (variable, fichier, ligne), et sa valeur n'est jamais recopiée, ni dans le code ni dans ce qu'il rend ;
 - la commande qui vérifie le morceau (ses tests, la vérification des types, le lint) : il la lance et la fait passer avant de rendre, sauf si le projet la réserve à la session principale ;
 - les tests écrits avant le morceau, quand il y en a : il les fait passer sans les modifier, et si l'un d'eux lui semble faux il le dit au lieu de le changer ;
 - ce qu'il doit rendre : fichiers modifiés, ce qu'il a vérifié et avec quel résultat, ce qu'il n'a pas pu vérifier, et la sortie exacte de ce qui échoue encore. Rien d'autre : ni contenu de fichier, ni journal complet.
@@ -105,9 +106,10 @@ Les tests qu'un auteur annonce verts ne se relancent pas morceau par morceau : l
 
 Toujours par un sous-agent distinct de celui qui a écrit (`TypeName: "research"`), au `Model` de la ligne « Relecture », au moment que donne « Relecture : moment ». Le relecteur n'est jamais plus faible que l'auteur : un morceau écrit par un modèle plus fort que celui de la ligne « Relecture » est relu par le modèle qui l'a écrit.
 
-- Avant la relecture, lance ce que le projet a pour trouver des défauts sans modèle : formateur, lint, vérification des types, compilation, suite complète. Ce qu'ils signalent se corrige d'abord, par l'auteur du morceau. Le relecteur reçoit un diff qui les passe et sait lesquels ont tourné : il ne dépense pas sur ce qu'un outil trouve.
+- Avant la relecture, lance ce que le projet a pour trouver des défauts sans modèle : formateur, lint, vérification des types, compilation, suite complète, et ses outils de sécurité s'il en a (recherche de secrets, audit des dépendances, analyse statique). N'en installe aucun de ta propre initiative. Ce qu'ils signalent sur le changement se corrige d'abord, par l'auteur du morceau ; une faille qui était déjà là va dans le compte rendu. Le relecteur reçoit un diff qui les passe et sait lesquels ont tourné : il ne dépense pas sur ce qu'un outil trouve.
 - Donne-lui le diff, les critères de fin et les règles du projet. Ne lui donne pas tes conclusions : une lecture orientée confirme ce qu'on lui souffle.
 - Demande des défauts précis : fichier, ligne, scénario qui échoue.
+- Quand le diff touche à la sécurité, aux droits, à l'argent, aux données ou à une entrée qui vient de l'extérieur, demande-lui aussi de regarder ces points : entrée non validée, injection, contrôle d'accès manquant, secret dans le code, donnée exposée dans un log ou un message d'erreur, dépendance ajoutée. Cette liste dit où regarder, pas ce que tu crois faux.
 - Vérifie chaque défaut toi-même avant de corriger. Un relecteur se trompe sur le même ton qu'il a raison.
 
 Pour une tâche petite, la relecture est ta propre relecture du diff.
@@ -134,6 +136,7 @@ Pour une tâche petite, la relecture est ta propre relecture du diff.
 - Les décisions qui reviennent à l'utilisateur.
 - L'assemblage des morceaux et la cohérence d'ensemble.
 - Toute action risquée ou difficile à défaire, après confirmation.
+- La valeur d'un secret (mot de passe, clé, jeton). Elle ne va jamais dans une consigne, un test, le compte rendu ou le journal : donne le nom de la variable ou l'endroit où il se trouve. Chaque consigne énonce cette règle, celle de la relecture comprise. Quand le diff contient un secret, ne le colle pas : donne au relecteur la commande qui l'affiche.
 - Le compte rendu final.
 
 ## 6. Compte rendu

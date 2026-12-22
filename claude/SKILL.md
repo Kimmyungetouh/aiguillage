@@ -41,9 +41,9 @@ Announce the mode in one line at the start. If the task is delicate and the mode
 
 Tell the user, in one line, which category you put it in and why.
 
-- **Small**: a few changes, known target, nothing ambiguous. Do it yourself, without an agent, whatever the mode. Delegating would cost more than the work.
+- **Small**: a few changes, known target, nothing ambiguous, and no point of the delicate list. Do it yourself, without an agent, whatever the mode. Delegating would cost more than the work.
 - **Ordinary**: several files, a clear need, patterns already present in the code.
-- **Delicate**: at least one of these points. Money or payment. Security, authentication, access rights. Concurrency, locks, queues. Migration or transformation of data. A public interface that others depend on. An unclear or contradictory need. A change that crosses many modules.
+- **Delicate**: at least one of these points. Money or payment. Security, authentication, access rights. Concurrency, locks, queues. Migration or transformation of data. A public interface that others depend on. An unclear or contradictory need. A change that crosses many modules. One point is enough, even for a one-line change: delicate wins over small. You may write such a short change yourself, with its tests, if your model is not weaker than the one of the "Delicate writing" line, but another agent always reviews it.
 
 One task can mix ordinary pieces and delicate pieces: the gauge is redone piece by piece at the writing step.
 
@@ -75,6 +75,7 @@ The brief of a writing agent always contains:
 - what already exists and must be reused;
 - the project rules that apply here, and any skill or rules document of the area touched;
 - what it must not touch;
+- the rule on secrets: a password, a key or a token is named (variable, file, line), and its value is never copied, neither in the code nor in what it returns;
 - the command that checks the piece (its tests, the type check, the lint): it runs it and makes it pass before returning, unless the project reserves it for the main session;
 - the tests written before the piece, when there are some: it makes them pass without modifying them, and if one of them seems wrong it says so instead of changing it;
 - what it must return: files modified, what it verified and with which result, what it could not verify, and the exact output of what still fails. Nothing else: no file content, no full log.
@@ -108,9 +109,10 @@ The tests a writer reports as passing are not run again piece by piece: the full
 
 Always by an agent other than the one that wrote, with the model and effort of the "Review" line, at the moment given by "Review: timing". The reviewer is never weaker than the author: a piece written by a stronger model than the one of the "Review" line is reviewed by the model that wrote it, at the effort of the "Review" line.
 
-- Before the review, run what the project has that finds defects without a model: formatter, lint, type check, build, full suite. What they report is fixed first, by the author of the piece. The reviewer receives a diff that passes them and is told which ones ran: it does not spend on what a tool finds.
+- Before the review, run what the project has that finds defects without a model: formatter, lint, type check, build, full suite, and its security tools when it has some (secret scan, dependency audit, static analysis). Do not install one on your own initiative. What they report on the change is fixed first, by the author of the piece; a security flaw that was there before goes in the report. The reviewer receives a diff that passes them and is told which ones ran: it does not spend on what a tool finds.
 - Give it the diff, the criteria that say the work is finished and the project rules. Do not give it your conclusions: a guided reading confirms what it is told.
 - Ask for precise defects: file, line, scenario that fails.
+- When the diff touches security, access rights, money, data or an input that comes from outside, also ask it to look at these points: input that is not validated, injection, missing access check, secret in the code, data exposed in a log or an error message, dependency added. This list says where to look, not what you think is wrong.
 - Verify each defect yourself before fixing. A reviewer is wrong in the same tone as it is right.
 
 For a small task, the review is your own reading of the diff.
@@ -137,6 +139,7 @@ For a small task, the review is your own reading of the diff.
 - The decisions that belong to the user.
 - Putting the pieces together and the consistency of the whole.
 - Any action that is risky or hard to undo, after confirmation.
+- The value of a secret (password, key, token). It never goes into a brief, a test, the report or the journal: give the name of the variable or the place where it is. Every brief states this rule, the one of the review included. When the diff contains a secret, do not paste it: give the reviewer the command that shows it.
 - The final report.
 
 ## 6. Report

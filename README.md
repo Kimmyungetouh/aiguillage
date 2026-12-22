@@ -59,12 +59,12 @@ Solid orange is a strong model, tinted orange a middle model, grey the cheapest,
 1. **Gauges the task** and tells you in one line where it stands:
    - *small*: a few changes, known target. The agent does it itself, with no sub-agent, because delegating would cost more than the work;
    - *ordinary*: several files, a clear need, patterns already in the code;
-   - *delicate*: money, security, access rights, concurrency, data migration, a public interface, an unclear need, or a change that crosses many modules.
+   - *delicate*: money, security, access rights, concurrency, data migration, a public interface, an unclear need, or a change that crosses many modules. One of these is enough, even for a one-line change, and another agent always reviews it.
 2. **Plans**: the pieces, the files of each one, the order, what can be reused, the criterion that says a piece is finished, the risks, and which pieces are delicate. When the files are not known, a cheap search finds them first, so the model that plans reads only the passages that matter.
 3. **Writes one piece at a time**, each given to the model of its line in the table, with a brief that names the files to read so the sub-agent does not spend its budget exploring.
 4. **Builds a user interface in three passes**: a real mock-up (stylesheet and markup of every screen and state), then the wiring, then a visual check in the browser.
 5. **Tests**: choosing what to test goes to a model with judgment. For a delicate piece the tests are written before the code, and the writer makes them pass before it hands the piece back, so a cheaper model corrects itself instead of waiting for the review. Running the full suite and reporting failures goes to the cheapest model.
-6. **Runs the tools, then has the diff reviewed**: the formatter, the lint, the type check and the full suite run first, so the reviewer does not spend on what a tool finds. The review is done by a different agent from the one that wrote it, without telling it the author's conclusions, then checks each reported defect before fixing anything. The reviewer is never a weaker model than the author.
+6. **Runs the tools, then has the diff reviewed**: the formatter, the lint, the type check, the full suite and the security tools your project already has run first, so the reviewer does not spend on what a tool finds. The review is done by a different agent from the one that wrote it, without telling it the author's conclusions, then checks each reported defect before fixing anything. The reviewer is never a weaker model than the author. When the change touches security, money, data or outside input, the reviewer also gets a short list of security points to look at.
 7. **Adapts along the way**: after a set number of failures on the same piece it moves up to a stronger model, it asks for a read-only diagnosis when the cause is not understood, it moves repeated patterns down to the cheapest model, and it stops and tells you when the ceiling fails too.
 8. **Reports**: what is done and verified, what remains, and which model handled each step. It then adds the run to a journal, so the table can be tuned on facts.
 
@@ -290,6 +290,7 @@ The language of the skill is the language of its instructions and of its `config
 - The skill sets the model of the sub-agents it starts, not the model of your session. The session reads everything the sub-agents return, at its own price. Choose the session model before you start a task.
 - Delegating has a cost: each sub-agent reads the files again, and each handover loses some detail. This is why small tasks stay in the session.
 - The tables are reasoned settings, not measured ones. The journal is there to correct them: see [Measure](#measure).
+- The security points of the review lower the risk; they do not replace a security audit. The skill installs no security tool: it runs the ones your project has.
 - The price benchmarks in `claude/routing.md` carry the date they were recorded. Check them before you rely on them.
 
 ## License

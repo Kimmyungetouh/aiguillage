@@ -59,12 +59,12 @@ L’orange plein est un modèle fort, l’orange clair un modèle intermédiaire
 1. **Il jauge la tâche** et vous dit en une ligne où elle se range :
    - *petite* : quelques modifications, cible connue. L’agent la fait lui-même, sans sous-agent, car déléguer coûterait plus que le travail ;
    - *courante* : plusieurs fichiers, un besoin clair, des modèles déjà présents dans le code ;
-   - *délicate* : argent, sécurité, droits d’accès, concurrence, migration de données, interface publique, besoin flou, ou changement qui traverse beaucoup de modules.
+   - *délicate* : argent, sécurité, droits d’accès, concurrence, migration de données, interface publique, besoin flou, ou changement qui traverse beaucoup de modules. Un seul de ces points suffit, même pour une ligne modifiée, et un autre agent la relit toujours.
 2. **Il planifie** : les morceaux, les fichiers de chacun, l’ordre, ce qui se réutilise, le critère qui dit qu’un morceau est fini, les risques, et quels morceaux sont délicats. Quand les fichiers ne sont pas connus, une recherche peu chère les trouve d’abord, pour que le modèle qui planifie ne lise que les passages qui comptent.
 3. **Il écrit un morceau à la fois**, chacun confié au modèle de sa ligne dans la table, avec un brief qui nomme les fichiers à lire pour que le sous-agent ne dépense pas son budget à explorer.
 4. **Il construit une interface en trois temps** : une maquette réelle (feuille de style et balisage de chaque écran et de chaque état), puis le câblage, puis un contrôle visuel dans le navigateur.
 5. **Il teste** : choisir quoi tester revient à un modèle qui a du jugement. Pour un morceau délicat, les tests s’écrivent avant le code, et l’auteur les fait passer avant de rendre le morceau : un modèle moins cher se corrige ainsi lui-même au lieu d’attendre la relecture. Lancer la suite complète et rapporter les échecs revient au modèle le moins cher.
-6. **Il lance les outils, puis fait relire le diff** : le formateur, le lint, la vérification des types et la suite complète tournent d’abord, pour que le relecteur ne dépense pas sur ce qu’un outil trouve. La relecture est faite par un autre agent que celui qui a écrit, sans lui donner les conclusions de l’auteur, puis il vérifie chaque défaut signalé avant de corriger. Le relecteur n’est jamais un modèle plus faible que l’auteur.
+6. **Il lance les outils, puis fait relire le diff** : le formateur, le lint, la vérification des types, la suite complète et les outils de sécurité que votre projet a déjà tournent d’abord, pour que le relecteur ne dépense pas sur ce qu’un outil trouve. La relecture est faite par un autre agent que celui qui a écrit, sans lui donner les conclusions de l’auteur, puis il vérifie chaque défaut signalé avant de corriger. Le relecteur n’est jamais un modèle plus faible que l’auteur. Quand le changement touche à la sécurité, à l’argent, aux données ou à une entrée extérieure, le relecteur reçoit aussi une courte liste de points de sécurité à regarder.
 7. **Il s’adapte en cours de route** : après un nombre fixé d’échecs sur le même morceau, il monte à un modèle plus fort ; il demande un diagnostic en lecture seule quand la cause n’est pas comprise ; il descend les motifs répétés au modèle le moins cher ; il s’arrête et vous le dit quand le plafond échoue aussi.
 8. **Il rend compte** : ce qui est fait et vérifié, ce qui reste, et quel modèle a traité chaque étape. Il ajoute ensuite le lancement à un journal, pour que la table se règle sur des faits.
 
@@ -287,6 +287,7 @@ La langue du skill est celle de ses instructions et de ses commandes `config`. V
 - Le skill règle le modèle des sous-agents qu’il lance, pas celui de votre session. La session lit tout ce que les sous-agents rendent, à son propre prix. Choisissez le modèle de la session avant de commencer une tâche.
 - Déléguer a un coût : chaque sous-agent relit les fichiers, et chaque passage de relais perd du détail. C’est pourquoi les petites tâches restent dans la session.
 - Les tables sont des réglages raisonnés, pas mesurés. Le journal sert à les corriger : voir [Mesurer](#mesurer).
+- Les points de sécurité de la relecture réduisent le risque, ils ne remplacent pas un audit de sécurité. Le skill n’installe aucun outil de sécurité : il lance ceux que votre projet a.
 - Les repères de prix de `fr/claude/repartition.md` portent la date de leur relevé. Vérifiez-les avant de vous y fier.
 
 ## Licence
