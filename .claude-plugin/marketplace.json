@@ -1,0 +1,16 @@
+{
+  "name": "aiguillage",
+  "description": "The marketplace of the Aiguillage plugin.",
+  "owner": {
+    "name": "Kimmyungetouh",
+    "url": "https://github.com/Kimmyungetouh"
+  },
+  "plugins": [
+    {
+      "name": "aiguillage",
+      "source": "./",
+      "description": "Leads a development task by handing each step (plan, code, tests, review) to the best-suited model, following a routing table you can tune.",
+      "category": "productivity"
+    }
+  ]
+}

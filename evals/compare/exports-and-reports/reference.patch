@@ -1,0 +1,237 @@
+diff -ruN -x __pycache__ a/shop/access.py b/shop/access.py
+--- a/shop/access.py	2026-12-29 17:42:23
++++ b/shop/access.py	2026-12-29 17:42:23
+@@ -38,6 +38,11 @@
+     "return.approve": MANAGER,
+     "return.reject": MANAGER,
+     "export.orders": MANAGER,
++    "export.products": EVERYONE,
++    "export.customers": MANAGER,
++    "export.returns": EVERYONE,
++    "report.products": EVERYONE,
++    "report.taxes": EVERYONE,
+     "report.sales": MANAGER,
+ }
+ 
+diff -ruN -x __pycache__ a/shop/commands/exports.py b/shop/commands/exports.py
+--- a/shop/commands/exports.py	2026-12-29 17:42:23
++++ b/shop/commands/exports.py	2026-12-29 17:42:23
+@@ -1,6 +1,6 @@
+ """Export commands."""
+ 
+-from .. import export
++from .. import export, formats
+ from ..clock import parse_day
+ from ..registry import argument, command
+ 
+@@ -14,13 +14,31 @@
+     return "written: {}".format(path)
+ 
+ 
+-@command(
+-    "export",
+-    "orders",
+-    "Export the orders as CSV",
+-    [argument("--since"), argument("--until"), argument("--out", help="file to write")],
+-)
++FORMAT = argument("--format", choices=sorted(formats.FORMATS), default="csv")
++OUT = argument("--out", help="file to write")
++
++
++@command("export", "orders", "Export the orders", [argument("--since"), argument("--until"), FORMAT, OUT])
+ def orders(shop, args):
+     since = parse_day(args.since, "since") if args.since else None
+     until = parse_day(args.until, "until") if args.until else None
+-    return deliver(export.orders_csv(shop.orders.list(since, until)), args.out)
++    rows = [export.order_row(order) for order in shop.orders.list(since, until)]
++    return deliver(formats.render(args.format, export.ORDER_COLUMNS, rows), args.out)
++
++
++@command("export", "products", "Export the catalogue", [FORMAT, OUT])
++def products(shop, args):
++    rows = [export.product_row(product) for product in shop.catalog.list()]
++    return deliver(formats.render(args.format, export.PRODUCT_COLUMNS, rows), args.out)
++
++
++@command("export", "customers", "Export the customers", [FORMAT, OUT])
++def customers(shop, args):
++    rows = [export.customer_row(customer) for customer in shop.customers.list()]
++    return deliver(formats.render(args.format, export.CUSTOMER_COLUMNS, rows), args.out)
++
++
++@command("export", "returns", "Export the returns", [FORMAT, OUT])
++def returns(shop, args):
++    rows = [export.return_row(entry) for entry in shop.returns.list()]
++    return deliver(formats.render(args.format, export.RETURN_COLUMNS, rows), args.out)
+diff -ruN -x __pycache__ a/shop/commands/reports.py b/shop/commands/reports.py
+--- a/shop/commands/reports.py	2026-12-29 17:42:23
++++ b/shop/commands/reports.py	2026-12-29 17:42:23
+@@ -1,7 +1,8 @@
+ """Report commands."""
+ 
+-from .. import money, reports
++from .. import money, reports, taxes
+ from ..clock import parse_day
++from ..errors import ValidationError
+ from ..registry import argument, command
+ from ..tables import table
+ 
+@@ -33,3 +34,29 @@
+         + [money.display(total[key]) for key in ("goods", "tax", "total")]
+     )
+     return table(["date", "orders", "goods", "tax", "total"], rows)
++
++
++@command("report", "products", "Sales by product", PERIOD + [argument("--limit", type=int)])
++def products(shop, args):
++    if args.limit is not None and args.limit < 1:
++        raise ValidationError("limit", "must be at least 1")
++    entries = reports.by_product(shop.orders.list(*period(args)), shop.returns.list())
++    rows = [
++        [e["sku"], e["name"], e["units"], e["returned"], money.display(e["goods"])]
++        for e in entries[: args.limit]
++    ]
++    return table(["sku", "name", "units", "returned", "goods"], rows)
++
++
++@command("report", "taxes", "Tax collected by rate", PERIOD)
++def tax_summary(shop, args):
++    entries = reports.by_rate(shop.orders.list(*period(args)))
++    rows = [
++        [taxes.format_rate(rate), money.display(base), money.display(tax)]
++        for rate, base, tax in entries
++    ]
++    rows.append(
++        ["total"]
++        + [money.display(sum(entry[index] for entry in entries)) for index in (1, 2)]
++    )
++    return table(["rate", "base", "tax"], rows)
+diff -ruN -x __pycache__ a/shop/export.py b/shop/export.py
+--- a/shop/export.py	2026-12-29 17:42:23
++++ b/shop/export.py	2026-12-29 17:42:23
+@@ -29,5 +29,37 @@
+     return out.getvalue()
+ 
+ 
++PRODUCT_COLUMNS = ["id", "sku", "name", "price", "tax_class", "weight_grams", "active"]
++CUSTOMER_COLUMNS = ["id", "name", "email", "country"]
++RETURN_COLUMNS = ["id", "order_id", "date", "status", "units", "refund"]
++
++
++def product_row(product):
++    return [
++        product.id,
++        product.sku,
++        product.name,
++        money.to_decimal(product.price_cents),
++        product.tax_class,
++        product.weight_grams,
++        "yes" if product.active else "no",
++    ]
++
++
++def customer_row(customer):
++    return [customer.id, customer.name, customer.email, customer.country]
++
++
++def return_row(entry):
++    return [
++        entry.id,
++        entry.order_id,
++        entry.created_on,
++        entry.status,
++        entry.quantity,
++        money.to_decimal(entry.refund_cents),
++    ]
++
++
+ def orders_csv(orders):
+     return to_csv(ORDER_COLUMNS, [order_row(order) for order in orders])
+diff -ruN -x __pycache__ a/shop/formats.py b/shop/formats.py
+--- a/shop/formats.py	1970-01-01 01:00:00
++++ b/shop/formats.py	2026-12-29 17:42:23
+@@ -0,0 +1,26 @@
++"""Renderings of a table of strings: CSV, JSON and Markdown."""
++
++import json
++
++from . import export
++
++
++def to_json(columns, rows):
++    records = [dict(zip(columns, (str(cell) for cell in row))) for row in rows]
++    return json.dumps(records, indent=2, ensure_ascii=False) + "\n"
++
++
++def _cell(value):
++    return str(value).replace("|", "\\|").replace("\n", " ")
++
++
++def to_markdown(columns, rows):
++    lines = [columns, ["---"] * len(columns)] + [list(map(_cell, row)) for row in rows]
++    return "".join("| {} |\n".format(" | ".join(line)) for line in lines)
++
++
++FORMATS = {"csv": export.to_csv, "json": to_json, "markdown": to_markdown}
++
++
++def render(name, columns, rows):
++    return FORMATS[name](columns, rows)
+diff -ruN -x __pycache__ a/shop/reports.py b/shop/reports.py
+--- a/shop/reports.py	2026-12-29 17:42:23
++++ b/shop/reports.py	2026-12-29 17:42:23
+@@ -1,6 +1,8 @@
+ """Figures over the orders. A cancelled order is not a sale."""
+ 
++from . import taxes
+ 
++
+ def counted(orders):
+     return [order for order in orders if order.status != "cancelled"]
+ 
+@@ -18,6 +20,45 @@
+         day["tax"] += order.tax_cents
+         day["total"] += order.total_cents
+     return [days[key] for key in sorted(days)]
++
++
++def by_product(orders, returns):
++    """What was sold and came back, the best sellers first."""
++    sold = {}
++    kept = {order.id for order in counted(orders)}
++    for order in counted(orders):
++        for line in order.lines:
++            entry = sold.setdefault(
++                line["sku"],
++                {"sku": line["sku"], "name": line["name"], "units": 0, "returned": 0, "goods": 0},
++            )
++            entry["units"] += line["quantity"]
++            entry["goods"] += line["net_cents"]
++    for back in returns:
++        if back.status == "approved" and back.order_id in kept:
++            sold[back.sku]["returned"] += back.quantity
++    return sorted(sold.values(), key=lambda entry: (-entry["units"], entry["sku"]))
++
++
++def by_rate(orders):
++    """[(rate, base, tax)] from the amounts stored on the orders."""
++    rates = {}
++
++    def add(rate, base, tax):
++        entry = rates.setdefault(rate, [0, 0])
++        entry[0] += base
++        entry[1] += tax
++
++    for order in counted(orders):
++        for line in order.lines:
++            add(line["tax_rate_bp"], line["net_cents"], line["tax_cents"])
++        if order.shipping_cents:
++            add(
++                taxes.rate_of(taxes.SHIPPING_CLASS),
++                order.shipping_cents,
++                order.shipping_tax_cents,
++            )
++    return [(rate, base, tax) for rate, (base, tax) in sorted(rates.items()) if base]
+ 
+ 
+ def totals(days):

@@ -1,0 +1,43 @@
+name: A line of the table is wrong
+description: A model turned out too weak for a step, or more expensive than needed.
+title: "Table: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is what helps the most: the tables are reasoned settings, and your runs say where they are wrong. English or French, as you like.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options: [Claude Code, Codex, Antigravity]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [low, medium, high, "no mode (Codex)"]
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Step and model
+      placeholder: "Ordinary writing, sonnet medium"
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: What happened
+      description: What the agent was asked, what came back wrong, what you had to change.
+    validations:
+      required: true
+  - type: textarea
+    id: journal
+    attributes:
+      label: Rows of your journal
+      description: The rows of `.aiguillage/journal.md`, the answer to `/aiguillage config journal`, or the output of `scripts/measure.py`. Remove the names you do not want to publish.
+      render: text

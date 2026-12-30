@@ -2,29 +2,36 @@
 
 Issues and pull requests are welcome, in English or in French.
 
+## A rule is changed in one file
+
+| File | What it holds |
+|---|---|
+| [`skills/aiguillage/SKILL.md`](skills/aiguillage/SKILL.md) | The method, common to the three tools |
+| [`skills/aiguillage/settings.md`](skills/aiguillage/settings.md) | The `config` commands |
+| [`skills/aiguillage/routing/`](skills/aiguillage/routing) | One table per tool: models, efforts, limits |
+| `skills/aiguillage/agents/openai.yaml` | The name and description Codex shows |
+
 ## What helps most
 
-- **Measured results.** The tables are reasoned settings, not measured ones. If you ran the skill on real tasks and a line of the table turned out wrong (a model too weak for a step, or more expensive than needed), open an issue with the mode, the step, what happened, and the rows of your journal or the output of `/aiguillage config journal`.
+- **Measured results.** The tables are reasoned settings, not measured ones. If you ran the skill on real tasks and a line of a table turned out wrong (a model too weak for a step, or more expensive than needed), open an issue with the tool, the mode, the step, what happened, and the rows of your journal or the output of `/aiguillage config journal`.
 - **Model names.** Tools rename and replace their models. If a table names a model your tool no longer offers, say which one replaced it.
-- **Another tool.** A variant for a tool that can start sub-agents and choose their model goes in its own folder, next to `claude/`, `codex/` and `gemini/`, with its French version under `fr/`.
+- **Another tool.** A tool that can start sub-agents and choose their model takes a column in the table at the top of `SKILL.md`, plus a file in `routing/`.
 
-## Changing a skill
+## Try your change
 
-- A skill is a set of instructions read by a model, so try your change in a real session before you propose it, and say in the pull request which tool and which task you used.
-- The three variants follow the same method. When a change concerns the method (how a task is gauged, how a step is handed over, when to move up), apply it to the three variants, or say which ones you left aside and why.
-- Keep what is specific to a tool in its own variant: the name of the sub-agent tool, the model names, the settings file of a project.
-- The skills exist in English (at the root) and in French (under `fr/`). Apply a change to both languages. If you only write one of them, say so in the pull request and someone will translate.
-- If you change a line name in a `routing.md` or a `repartition.md`, update `SKILL.md` in the same folder and the tables in `README.md` or `README.fr.md`.
+A skill is a set of instructions read by a model, so try it in a real session before you propose it, and say in the pull request which tool and which task you used.
+
+From your clone, install it with `sh install.sh`, or start Claude Code with `claude --plugin-dir .`.
 
 ## Before a pull request
 
-Run the check:
-
 ```sh
 python3 scripts/check.py
+python3 scripts/test_measure.py
+sh scripts/test_install.sh
 ```
 
-It verifies that the six copies of the skill still agree: the line names a `SKILL.md` quotes exist in its table, the French and English files have the same structure and the same values, and each README names every line. The same check runs on every pull request.
+The first one verifies that the method and the tables still agree, and that each README names every line. If you changed how the agent behaves, also run the behaviour cases: the command is in [evals/README.md](evals/README.md).
 
 ## Documentation
 

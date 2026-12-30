@@ -1,0 +1,13 @@
+{
+  "name": "aiguillage",
+  "version": "0.3.0",
+  "description": "Leads a development task by handing each step (plan, code, tests, review) to the best-suited model, following a routing table you can tune.",
+  "author": {
+    "name": "Kimmyungetouh",
+    "url": "https://github.com/Kimmyungetouh"
+  },
+  "homepage": "https://github.com/Kimmyungetouh/aiguillage",
+  "repository": "https://github.com/Kimmyungetouh/aiguillage",
+  "license": "MIT",
+  "keywords": ["model-routing", "subagents", "orchestration", "cost", "workflow", "code-review", "codex", "antigravity"]
+}

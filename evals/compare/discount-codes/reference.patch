@@ -1,0 +1,400 @@
+diff -ruN -x __pycache__ a/shop/access.py b/shop/access.py
+--- a/shop/access.py	2026-12-29 17:42:47
++++ b/shop/access.py	2026-12-29 17:42:47
+@@ -37,6 +37,8 @@
+     "return.request": EVERYONE,
+     "return.approve": MANAGER,
+     "return.reject": MANAGER,
++    "discount.add": MANAGER,
++    "discount.list": EVERYONE,
+     "export.orders": MANAGER,
+     "report.sales": MANAGER,
+ }
+diff -ruN -x __pycache__ a/shop/app.py b/shop/app.py
+--- a/shop/app.py	2026-12-29 17:42:47
++++ b/shop/app.py	2026-12-29 17:42:47
+@@ -3,6 +3,7 @@
+ from .carts import Carts
+ from .clock import Clock
+ from .customers import Customers
++from .discounts import Discounts
+ from .orders import Orders
+ from .products import Catalog
+ from .purchasing import Purchasing
+@@ -20,7 +21,10 @@
+         self.customers = Customers(store)
+         self.stock = Stock(store)
+         self.carts = Carts(store, self.catalog, self.customers)
+-        self.orders = Orders(store, self.catalog, self.customers, self.carts, self.stock)
++        self.discounts = Discounts(store, self.catalog)
++        self.orders = Orders(
++            store, self.catalog, self.customers, self.carts, self.stock, self.discounts
++        )
+         self.returns = Returns(store, self.orders, self.stock)
+         self.suppliers = Suppliers(store)
+         self.purchasing = Purchasing(store, self.catalog, self.suppliers, self.stock)
+diff -ruN -x __pycache__ a/shop/commands/__init__.py b/shop/commands/__init__.py
+--- a/shop/commands/__init__.py	2026-12-29 17:42:47
++++ b/shop/commands/__init__.py	2026-12-29 17:42:47
+@@ -1,4 +1,4 @@
+ """Each module imported here declares its commands."""
+ 
+ from . import carts, catalog, customers, exports, orders  # noqa: F401
+-from . import purchasing, reports, returns  # noqa: F401
++from . import discounts, purchasing, reports, returns  # noqa: F401
+diff -ruN -x __pycache__ a/shop/commands/carts.py b/shop/commands/carts.py
+--- a/shop/commands/carts.py	2026-12-29 17:42:47
++++ b/shop/commands/carts.py	2026-12-29 17:42:47
+@@ -26,7 +26,7 @@
+     return "cart {}: {} line(s)".format(cart.id, len(cart.order))
+ 
+ 
+-@command("cart", "checkout", "Turn a cart into an order", [argument("cart_id")])
++@command("cart", "checkout", "Turn a cart into an order", [argument("cart_id"), argument("--code")])
+ def checkout(shop, args):
+-    order = shop.orders.checkout(args.cart_id, shop.today)
++    order = shop.orders.checkout(args.cart_id, shop.today, args.code)
+     return "order {} placed: total {}".format(order.id, money.display(order.total_cents))
+diff -ruN -x __pycache__ a/shop/commands/discounts.py b/shop/commands/discounts.py
+--- a/shop/commands/discounts.py	1970-01-01 01:00:00
++++ b/shop/commands/discounts.py	2026-12-29 17:42:47
+@@ -0,0 +1,36 @@
++"""Commands on discount codes."""
++
++from .. import money
++from ..registry import argument, command
++from ..tables import table
++
++
++@command(
++    "discount",
++    "add",
++    "Define a discount code",
++    [
++        argument("code"),
++        argument("--percent", type=int),
++        argument("--amount"),
++        argument("--product", action="append", default=[]),
++        argument("--expires"),
++        argument("--max-uses", type=int),
++    ],
++)
++def add(shop, args):
++    amount = None if args.amount is None else money.parse(args.amount)
++    discount = shop.discounts.add(
++        args.code, args.percent, amount, args.product, args.expires, args.max_uses
++    )
++    return "discount {} added".format(discount.code)
++
++
++@command("discount", "list", "List the discount codes")
++def list_discounts(shop, args):
++    rows = []
++    for d in shop.discounts.list():
++        value = "{}%".format(d.percent) if d.percent else money.display(d.amount_cents)
++        uses = "{}/{}".format(shop.orders.uses(d.code), d.max_uses or "-")
++        rows.append([d.code, value, ",".join(d.products) or "all", d.expires_on or "never", uses])
++    return table(["code", "value", "products", "expires", "uses"], rows)
+diff -ruN -x __pycache__ a/shop/commands/orders.py b/shop/commands/orders.py
+--- a/shop/commands/orders.py	2026-12-29 17:42:47
++++ b/shop/commands/orders.py	2026-12-29 17:42:47
+@@ -15,9 +15,17 @@
+     ]
+     for line in order.lines:
+         out.append(
+-            "line: {} x{} {}".format(line["sku"], line["quantity"], money.display(line["net_cents"]))
++            "line: {} x{} {}".format(
++                line["sku"],
++                line["quantity"],
++                money.display(line["net_cents"] + line.get("discount_cents", 0)),
++            )
+         )
+     out.append("goods: {}".format(money.display(order.goods_cents)))
++    if order.discount_code:
++        out.append(
++            "discount: {} ({})".format(money.display(-order.discount_cents), order.discount_code)
++        )
+     out.append("shipping: {}".format(money.display(order.shipping_cents)))
+     out.append("tax: {}".format(money.display(order.tax_cents)))
+     out.append("total: {}".format(money.display(order.total_cents)))
+diff -ruN -x __pycache__ a/shop/discounts.py b/shop/discounts.py
+--- a/shop/discounts.py	1970-01-01 01:00:00
++++ b/shop/discounts.py	2026-12-29 17:42:47
+@@ -0,0 +1,106 @@
++"""Discount codes: what they are, when they may be used, what they take off."""
++
++import dataclasses
++import re
++
++from . import money, validation
++from .clock import parse_day
++from .errors import ConflictError, NotFoundError, ValidationError
++
++CODE = re.compile(r"^[A-Z0-9-]{3,20}$")
++
++
++@dataclasses.dataclass
++class Discount:
++    id: str
++    code: str
++    percent: int = None
++    amount_cents: int = None
++    products: list = dataclasses.field(default_factory=list)  # SKUs, empty for all
++    expires_on: str = None
++    max_uses: int = None
++
++    def to_record(self):
++        return dataclasses.asdict(self)
++
++    @classmethod
++    def from_record(cls, record):
++        return cls(**{field.name: record[field.name] for field in dataclasses.fields(cls)})
++
++
++class Discounts:
++    def __init__(self, store, catalog):
++        self.records = store.collection("discounts", "discount code", "D")
++        self.catalog = catalog
++
++    def list(self):
++        found = [Discount.from_record(record) for record in self.records.all()]
++        return sorted(found, key=lambda discount: discount.code)
++
++    def find(self, code):
++        wanted = str(code).strip().upper()
++        return next((d for d in self.list() if d.code == wanted), None)
++
++    def add(self, code, percent=None, amount_cents=None, products=(), expires_on=None, max_uses=None):
++        code = str(code).strip().upper()
++        if not CODE.match(code):
++            raise ValidationError("code", "3 to 20 letters, digits or -")
++        if self.find(code):
++            raise ConflictError("code already used: {}".format(code))
++        if (percent is None) == (amount_cents is None):
++            raise ValidationError("value", "give a percentage or an amount")
++        if percent is not None:
++            validation.whole(percent, "percent", 1, 100)
++        else:
++            validation.whole(amount_cents, "amount", 1, 100000000)
++        if expires_on is not None:
++            parse_day(expires_on, "expires")
++        if max_uses is not None:
++            validation.whole(max_uses, "max uses")
++        skus = [self.catalog.by_sku(sku).sku for sku in products]
++        record = {
++            "code": code,
++            "percent": percent,
++            "amount_cents": amount_cents,
++            "products": skus,
++            "expires_on": expires_on,
++            "max_uses": max_uses,
++        }
++        return Discount.from_record(self.records.add(record))
++
++    def usable(self, code, today, uses):
++        """The discount of a code, or the reason why it is refused."""
++        discount = self.find(code)
++        if discount is None:
++            raise NotFoundError("discount code", str(code).strip().upper())
++        if discount.expires_on and today > discount.expires_on:
++            raise ConflictError("discount code {} has expired".format(discount.code))
++        if discount.max_uses is not None and uses >= discount.max_uses:
++            raise ConflictError("discount code {} has no use left".format(discount.code))
++        return discount
++
++
++def split(discount, lines):
++    """What the discount takes off each (sku, cents) line, in the order given."""
++    eligible = [
++        index
++        for index, (sku, _) in enumerate(lines)
++        if not discount.products or sku in discount.products
++    ]
++    if not eligible:
++        raise ConflictError("discount code {} applies to nothing in this cart".format(discount.code))
++    shares = [0] * len(lines)
++    if discount.percent is not None:
++        for index in eligible:
++            shares[index] = money.round_half_up(lines[index][1] * discount.percent, 100)
++        return shares
++    total = sum(lines[index][1] for index in eligible)
++    if not total:
++        return shares
++    taken = min(discount.amount_cents, total)
++    for index in eligible:
++        shares[index] = taken * lines[index][1] // total
++    rest = taken - sum(shares)
++    for index in [i for i in eligible if shares[i] < lines[i][1]][:rest]:
++        shares[index] += 1
++    return shares
+diff -ruN -x __pycache__ a/shop/export.py b/shop/export.py
+--- a/shop/export.py	2026-12-29 17:42:47
++++ b/shop/export.py	2026-12-29 17:42:47
+@@ -5,7 +5,7 @@
+ 
+ from . import money
+ 
+-ORDER_COLUMNS = ["id", "date", "customer_id", "status", "goods", "shipping", "tax", "total"]
++ORDER_COLUMNS = ["id", "date", "customer_id", "status", "goods", "shipping", "tax", "total", "discount_code", "discount"]
+ 
+ 
+ def order_row(order):
+@@ -18,6 +18,8 @@
+         money.to_decimal(order.shipping_cents),
+         money.to_decimal(order.tax_cents),
+         money.to_decimal(order.total_cents),
++        order.discount_code,
++        money.to_decimal(order.discount_cents),
+     ]
+ 
+ 
+diff -ruN -x __pycache__ a/shop/orders.py b/shop/orders.py
+--- a/shop/orders.py	2026-12-29 17:42:47
++++ b/shop/orders.py	2026-12-29 17:42:47
+@@ -20,6 +20,8 @@
+     shipping_tax_cents: int
+     tax_cents: int
+     total_cents: int
++    discount_cents: int = 0
++    discount_code: str = ""
+ 
+     def quantities(self):
+         return {line["product_id"]: line["quantity"] for line in self.lines}
+@@ -35,18 +37,21 @@
+ 
+     @classmethod
+     def from_record(cls, record):
+-        return cls(**{field.name: record[field.name] for field in dataclasses.fields(cls)})
++        return cls(
++            **{f.name: record[f.name] for f in dataclasses.fields(cls) if f.name in record}
++        )
+ 
+ 
+ class Orders:
+-    def __init__(self, store, catalog, customers, carts, stock):
++    def __init__(self, store, catalog, customers, carts, stock, discounts):
+         self.records = store.collection("orders", "order", "O")
+         self.catalog = catalog
+         self.customers = customers
+         self.carts = carts
+         self.stock = stock
++        self.discounts = discounts
+ 
+-    def checkout(self, cart_id, today):
++    def checkout(self, cart_id, today, code=None):
+         cart = self.carts.get(cart_id)
+         if cart.status != "open":
+             raise ConflictError("cart {} is already checked out".format(cart_id))
+@@ -54,13 +59,22 @@
+             raise ConflictError("cart {} is empty".format(cart_id))
+         customer = self.customers.get(cart.customer_id)
+         items = [(self.catalog.get(key), quantity) for key, quantity in cart.items()]
+-        amounts = pricing.quote(items, customer.country)
++        discount = None
++        if code is not None:
++            discount = self.discounts.usable(code, today, self.uses(code))
++        amounts = pricing.quote(items, customer.country, discount)
+         # Stock is taken last among the checks, so a refusal changes nothing.
+         self.stock.reserve(dict(cart.items()))
+         record = dict(amounts, customer_id=customer.id, created_on=today, status="placed")
+         order = Order.from_record(self.records.add(record))
+         self.carts.close(cart)
+         return order
++
++    def uses(self, code):
++        wanted = str(code).strip().upper()
++        return sum(
++            1 for o in self.list() if o.discount_code == wanted and o.status != "cancelled"
++        )
+ 
+     def get(self, order_id):
+         return Order.from_record(self.records.get(order_id))
+diff -ruN -x __pycache__ a/shop/pricing.py b/shop/pricing.py
+--- a/shop/pricing.py	2026-12-29 17:42:47
++++ b/shop/pricing.py	2026-12-29 17:42:47
+@@ -4,7 +4,7 @@
+ change of price or rate never rewrites a past order.
+ """
+ 
+-from . import shipping, taxes
++from . import discounts, shipping, taxes
+ 
+ 
+ def price_line(product, quantity):
+@@ -22,19 +22,30 @@
+     }
+ 
+ 
+-def quote(items, country):
++def quote(items, country, discount=None):
+     """The amounts of an order for [(product, quantity)] sent to a country."""
+     lines = [price_line(product, quantity) for product, quantity in items]
+     goods = sum(line["net_cents"] for line in lines)
++    taken = 0
++    if discount:
++        shares = discounts.split(discount, [(line["sku"], line["net_cents"]) for line in lines])
++        for line, share in zip(lines, shares):
++            # net_cents stays what was charged: returns and reports read it.
++            line["discount_cents"] = share
++            line["net_cents"] -= share
++            line["tax_cents"] = taxes.tax_on(line["net_cents"], line["tax_rate_bp"])
++        taken = sum(shares)
+     weight = sum(product.weight_grams * quantity for product, quantity in items)
+-    carriage = shipping.price(country, weight, goods)
++    carriage = shipping.price(country, weight, goods - taken)
+     carriage_tax = taxes.tax_on(carriage, taxes.rate_of(taxes.SHIPPING_CLASS))
+     tax = sum(line["tax_cents"] for line in lines) + carriage_tax
+     return {
+         "lines": lines,
+         "goods_cents": goods,
++        "discount_cents": taken,
++        "discount_code": discount.code if discount else "",
+         "shipping_cents": carriage,
+         "shipping_tax_cents": carriage_tax,
+         "tax_cents": tax,
+-        "total_cents": goods + carriage + tax,
++        "total_cents": goods - taken + carriage + tax,
+     }
+diff -ruN -x __pycache__ a/shop/receipts.py b/shop/receipts.py
+--- a/shop/receipts.py	2026-12-29 17:42:47
++++ b/shop/receipts.py	2026-12-29 17:42:47
+@@ -33,9 +33,12 @@
+     ]
+     for line in order.lines:
+         label = "{} x {}".format(line["quantity"], line["name"])
+-        out.append(_row(label, money.display(line["net_cents"])))
++        out.append(_row(label, money.display(line["net_cents"] + line.get("discount_cents", 0))))
+     out.append(rule)
+     out.append(_row("Subtotal", money.display(order.goods_cents)))
++    if order.discount_code:
++        label = "Discount {}".format(order.discount_code)
++        out.append(_row(label, money.display(-order.discount_cents)))
+     out.append(_row("Shipping", money.display(order.shipping_cents)))
+     for rate, cents in sorted(tax_by_rate(order).items()):
+         out.append(_row("Tax {}".format(taxes.format_rate(rate)), money.display(cents)))
+diff -ruN -x __pycache__ a/shop/reports.py b/shop/reports.py
+--- a/shop/reports.py	2026-12-29 17:42:47
++++ b/shop/reports.py	2026-12-29 17:42:47
+@@ -14,7 +14,7 @@
+             {"date": order.created_on, "orders": 0, "goods": 0, "tax": 0, "total": 0},
+         )
+         day["orders"] += 1
+-        day["goods"] += order.goods_cents
++        day["goods"] += order.goods_cents - order.discount_cents
+         day["tax"] += order.tax_cents
+         day["total"] += order.total_cents
+     return [days[key] for key in sorted(days)]
+diff -ruN -x __pycache__ a/tests/test_documents.py b/tests/test_documents.py
+--- a/tests/test_documents.py	2026-12-29 17:42:47
++++ b/tests/test_documents.py	2026-12-29 17:42:47
+@@ -22,8 +22,8 @@
+         self.order(self.stocked(), ("MUG-01", 1))
+         self.assertEqual(
+             export.orders_csv(self.shop.orders.list()),
+-            "id,date,customer_id,status,goods,shipping,tax,total\n"
+-            "O-0001,2026-03-02,C-0001,placed,5.00,4.90,1.98,11.88\n",
++            "id,date,customer_id,status,goods,shipping,tax,total,discount_code,discount\n"
++            "O-0001,2026-03-02,C-0001,placed,5.00,4.90,1.98,11.88,,0.00\n",
+         )
+ 
+     def test_no_order(self):

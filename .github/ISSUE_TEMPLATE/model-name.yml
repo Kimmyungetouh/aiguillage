@@ -1,0 +1,29 @@
+name: A model was renamed or replaced
+description: A table names a model your tool no longer offers, or a newer one exists.
+title: "Model: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options: [Claude Code, Codex, Antigravity]
+    validations:
+      required: true
+  - type: input
+    id: old
+    attributes:
+      label: Name in the table
+    validations:
+      required: true
+  - type: input
+    id: new
+    attributes:
+      label: Name your tool offers now
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where you saw it
+      description: A page of the documentation, or the version of your tool.

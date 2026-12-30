@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: small-stays-in-session
+tags: [behaviour]
+context:
+  scaffold_script: scaffold.sh

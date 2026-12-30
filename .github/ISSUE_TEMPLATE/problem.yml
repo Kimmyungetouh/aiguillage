@@ -1,0 +1,30 @@
+name: Something does not work
+description: The installation fails, the skill does not start, or it does not do what it says.
+title: "Problem: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options: [Claude Code, Codex, Antigravity, Several]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed it
+      options: [install.sh, Plugin, npx skills, By hand]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you typed, and what happened
+      description: The exact message helps. Remove passwords, keys and private names before you send.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected

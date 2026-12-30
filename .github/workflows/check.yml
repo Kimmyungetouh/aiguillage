@@ -10,8 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The installer tests read old commits.
+          fetch-depth: 0
 
-      - name: The copies of the skill agree
+      - name: The parts of the skill agree
         run: python3 scripts/check.py
 
       - name: The measure reads a transcript
@@ -20,15 +23,5 @@ jobs:
       - name: The installer is valid shell
         run: sh -n install.sh
 
-      - name: The installer installs both languages
-        run: |
-          home=$(mktemp -d)
-          HOME="$home" sh install.sh claude codex gemini
-          diff -r "$home/.claude/skills/aiguillage" claude
-          diff -r "$home/.codex/skills/aiguillage" codex
-          diff -r "$home/.agents/skills/aiguillage" gemini
-          home=$(mktemp -d)
-          HOME="$home" sh install.sh --lang fr claude codex gemini
-          diff -r "$home/.claude/skills/aiguillage" fr/claude
-          diff -r "$home/.codex/skills/aiguillage" fr/codex
-          diff -r "$home/.agents/skills/aiguillage" fr/gemini
+      - name: The installer installs the skill
+        run: sh scripts/test_install.sh

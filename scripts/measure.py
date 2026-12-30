@@ -35,13 +35,20 @@ import sys
 SKILL = "aiguillage"
 HERE = pathlib.Path(__file__).resolve().parent
 # What a cached token costs, as a multiple of the input price: written for
-# five minutes, written for one hour, read. Change them with --cache-rates.
-CACHE_RATES = (1.25, 2.0, 0.1)
+# five minutes, written for one hour, read. The read price depends on the model,
+# so None takes it from the table. Change all three with --cache-rates.
+CACHE_RATES = (1.25, 2.0, None)
+# The multiple of a read for a table that has no "Cache read" column.
+READ_RATE = 0.1
 FIELDS = ("input", "cache write 5m", "cache write 1h", "cache read", "output")
 # A longer silence in the transcript of an agent is an agent waiting to be
 # taken up again, not an agent at work: it is left out of its time.
 PAUSE = 600
-PRICE_ROW = re.compile(r"^\|\s*`?([A-Za-z0-9_.\-]+)`?\s*\|([^|/]*\$[^|/]*)/([^|/]*\$[^|]*)\|")
+PRICE_ROW = re.compile(
+    r"^\|\s*`?([A-Za-z0-9_.\-]+)`?"
+    r"(?:\s*,\s*prompt over ([0-9][0-9,. \u00a0\u202f]*?) tokens)?"
+    r"\s*\|([^|/]*\$[^|/]*)/([^|/]*\$[^|]*)\|"
+)
 NUMBER = re.compile(r"[0-9]+(?:[.,][0-9]+)?")
 
 
@@ -69,6 +76,14 @@ def rows_of(path):
                 yield row
 
 
+class Usage(list):
+    """The tokens of an answer, with those of each prompt it was made of."""
+
+    def __init__(self, tokens, prompts=()):
+        super().__init__(tokens)
+        self.prompts = list(prompts)  # empty when the answer had a single one
+
+
 def usage_of(message):
     """The tokens of an answer, in the order of FIELDS."""
 
@@ -91,9 +106,16 @@ def usage_of(message):
     top = one(usage)
     parts = [one(part) for part in usage.get("iterations") or [] if isinstance(part, dict)]
     if not parts:
-        return top
+        return Usage(top)
     # Some rows hold their figures only in `iterations`, with zeros above.
-    return [max(a, b) for a, b in zip(top, (sum(column) for column in zip(*parts)))]
+    summed = [sum(column) for column in zip(*parts)]
+    total = [max(a, b) for a, b in zip(top, summed)]
+    if len(parts) == 1:
+        return Usage(total)
+    # The price depends on the size of each prompt, not on their sum. What the
+    # figures above hold beyond the iterations is priced apart.
+    rest = [a - b for a, b in zip(total, summed)]
+    return Usage(total, parts + [rest])
 
 
 def moment(row):
@@ -220,32 +242,62 @@ def load(path):
 
 
 def table_files(given):
+    """Where a table may be, the one to believe first; only `given` when there is one."""
     if given:
         return [pathlib.Path(given)]
     installed = config_dir() / "skills" / SKILL
     return [
+        HERE.parent / "skills" / SKILL / "routing" / "claude-code.md",
+        installed / "routing" / "claude-code.md",
         installed / "routing.md",
-        installed / "repartition.md",
-        HERE.parent / "claude" / "routing.md",
-        HERE.parent / "fr" / "claude" / "repartition.md",
     ]
 
 
+class Price(tuple):
+    """(input, output) of a model, with what a cache read and a long prompt cost."""
+
+    def __new__(cls, price_in, price_out, read=None):
+        price = super().__new__(cls, (price_in, price_out))
+        price.read = read  # None when the table does not give it
+        price.longer = {}  # tokens of a prompt -> Price above that size
+        return price
+
+
+def amount(text):
+    found = NUMBER.search(text)
+    return float(found.group(0).replace(",", ".")) if found else None
+
+
 def read_prices(files):
-    """The prices of the first table that gives some: name -> (input, output)."""
+    """The prices of the first table that gives some: name -> Price."""
     for file in files:
         if not file.is_file():
             continue
-        prices = {}
+        prices, longer, column = {}, [], None
         for line in file.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("|"):
+                column = None
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            headers = [cell.lower() for cell in cells]
+            if "cache read" in headers:
+                column = headers.index("cache read")
+                continue
             row = PRICE_ROW.match(line)
             if not row:
                 continue
-            both = [NUMBER.search(row.group(2)), NUMBER.search(row.group(3))]
-            if all(both):
-                prices[row.group(1).lower()] = tuple(
-                    float(found.group(0).replace(",", ".")) for found in both
-                )
+            price_in, price_out = amount(row.group(3)), amount(row.group(4))
+            if price_in is None or price_out is None:
+                continue
+            read = amount(cells[column]) if column is not None and column < len(cells) else None
+            name, price = row.group(1).lower(), Price(price_in, price_out, read)
+            if row.group(2):
+                longer.append((name, int(re.sub(r"[^0-9]", "", row.group(2))), price))
+            else:
+                prices[name] = price
+        for name, threshold, price in longer:
+            if name in prices:
+                prices[name].longer[threshold] = price
         if prices:
             return prices, file
     return {}, None
@@ -297,10 +349,24 @@ def cost_of(tokens, model, prices, rates):
     name = short_name(model, prices)
     if name not in prices:
         return None
-    price_in, price_out = prices[name]
-    weights = (1.0, rates[0], rates[1], rates[2])
-    paid_in = sum(count * weight for count, weight in zip(tokens[:4], weights))
-    return (paid_in * price_in + tokens[4] * price_out) / 1_000_000
+    base = prices[name]
+    prompts = getattr(tokens, "prompts", None) or [tokens]
+    return sum(prompt_cost(prompt, base, rates) for prompt in prompts)
+
+
+def prompt_cost(tokens, price, rates):
+    # The prompt is all that goes in: input, cache written and cache read.
+    over = [threshold for threshold in price.longer if sum(tokens[:4]) > threshold]
+    if over:
+        price = price.longer[max(over)]
+    price_in, price_out = price
+    fresh, five, hour, read = tokens[:4]
+    if rates[2] is not None:
+        read_price = price_in * rates[2]
+    else:
+        read_price = price_in * READ_RATE if price.read is None else price.read
+    paid_in = (fresh + five * rates[0] + hour * rates[1]) * price_in + read * read_price
+    return (paid_in + tokens[4] * price_out) / 1_000_000
 
 
 # ---------------------------------------------------------------------- measure
@@ -509,6 +575,21 @@ def compare(results):
     print("\nThe cost says nothing of the result: run the tests of each version too.")
 
 
+def cache_text(prices, rates):
+    """The last words of the report on how cached tokens were counted."""
+    if rates[2] is not None:
+        read = f"at {rates[2]} times the input price"
+    elif any(price.read is not None for price in prices.values()):
+        read = "at the price of the table"
+    else:
+        # Said even to who did not ask: the costs are then too high.
+        read = f"at {READ_RATE} times the input price: this table gives no cache price"
+    return (
+        f"A cached token written is counted at {rates[0]} (for 5 min) and {rates[1]} (for 1 h) "
+        f"times the input price; read {read}."
+    )
+
+
 # ------------------------------------------------------------------------- main
 
 
@@ -601,7 +682,8 @@ def main():
         "--cache-rates",
         metavar="W5,W1,R",
         help="price of a cached token as a multiple of the input price: written for 5 min, "
-        f"written for 1 h, read (default: {','.join(str(rate) for rate in CACHE_RATES)})",
+        f"written for 1 h, read (default: {CACHE_RATES[0]},{CACHE_RATES[1]} and the cache-read "
+        f"price of the table, {READ_RATE} when it has none)",
     )
     parser.add_argument("--json", action="store_true", help="print the measures as JSON")
     options = parser.parse_args()
@@ -619,7 +701,11 @@ def main():
             fail("--cache-rates takes three numbers: W5,W1,R")
     files = table_files(options.prices)
     prices, price_file = read_prices(files)
-    steps = read_steps(files)
+    if options.prices and not prices:
+        # Other prices than those asked for would pass unnoticed.
+        fail(f"no price found in {options.prices}: missing file, or no price table in it")
+    # A file of prices may hold nothing else: the steps keep their usual tables.
+    steps = read_steps(files + (table_files(None) if options.prices else []))
 
     references = options.references
     if not references:
@@ -642,10 +728,7 @@ def main():
         compare(results)
         print()
     if price_file:
-        print(
-            f"Prices: {price_file}. A cached token is counted at {rates[0]} (written for "
-            f"5 min), {rates[1]} (written for 1 h) and {rates[2]} (read) times the input price."
-        )
+        print(f"Prices: {price_file}. {cache_text(prices, rates)}")
         print("These are API prices: under a subscription they compare runs, they are not a bill.")
     else:
         print("No price table found: give one with --prices to get costs.")
