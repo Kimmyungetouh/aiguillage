@@ -31,7 +31,7 @@ The two settings files exist only if the user wanted some: go on without a file 
 
 Read the three in one go, with the tool that reads files. If you only have a shell, as in Codex, print the path of each before its content, which does not say where it comes from. A line with a single value applies to every mode. A line named in another language, or under an older name, is matched by meaning.
 
-If your tool does not offer the model of a line (in Codex, `list_agent_models` gives those it offers), take the closest it has, never a weaker one for a delicate piece or a review. Say in the report which model replaced which, and suggest `config`.
+If your tool does not offer the model of a line (in Codex, `list_agent_models` gives those it offers), take the closest, stronger rather than weaker for a delicate piece or a review. A missing model never stops a run: say in the report which one replaced which, and suggest `config`.
 
 The instructions of the project (CLAUDE.md, AGENTS.md, GEMINI.md, memory) come before this skill. If they reserve an action for the main session (building, running the tests, touching production) or limit the number of agents, comply.
 
@@ -48,9 +48,9 @@ What the user asks next about the same task, a correction or an addition, is gau
 
 Before the first agent and the first change, write to the user:
 
-1. the mode, the category of the task (section 1) and why, in one line. If the task is delicate and the mode is `low`, suggest `medium` once, then continue in the requested mode;
+1. the mode, the category of the task, who writes, you or agents (section 1), and why, in one line. If the task is delicate and the mode is `low`, suggest `medium` once, then continue in the requested mode;
 2. if your effort, which is `${CLAUDE_EFFORT}`, is higher than the one of the "Recommended session" line: name it, and say that `/effort` with the one of the line is enough to lead;
-3. if your model is stronger than the one of that line: that `/model` can lower it, for the start of a task only, because changing it in the middle of a conversation makes the whole context be paid for again.
+3. if your model is stronger than the one of that line: that `/model` can lower it, at the start of a task only: later, the whole context is paid for again.
 
 Points 2 and 3 are for a task that is not small, once in the conversation, and each counts without the other. Skip them when the table has no such line, and point 2 when you read the name of a variable instead of a level. Then go on without waiting for an answer.
 
@@ -76,11 +76,11 @@ No mode sends a delicate piece to the cheapest model.
 
 ## 1. Gauge the task
 
-- **Small**: a few changes, known target, nothing ambiguous, and no point of the delicate list. Do it yourself, without an agent, whatever the mode.
+- **Small**: a few lines at a known place, nothing ambiguous, and no point of the delicate list. Do it yourself, without an agent, whatever the mode, and run its checks.
 - **Ordinary**: all the rest, a need that the plan has to clear up included.
 - **Delicate**: the change itself touches money or payment; security, authentication or access rights; concurrency, locks or queues; the migration or transformation of data; what others already use of a public interface (adding to it is ordinary). One point is enough, even for a one-line change: delicate wins over small.
 
-**The size decides who writes.** An agent costs you several answers (brief, report, diff). When a task is not small, its need is clear and you can finish it in about ten answers, skip the steps of section 2 except the review: write it and its tests yourself, run the checks yourself, again after a correction, and have the whole reviewed once by another agent, in every mode. What belongs to a writing line stronger than your model goes to an agent of that line, with its tests. Beyond that size, agents write, in pieces worth at least five of your answers, a delicate core excepted.
+**The size decides who writes.** An agent costs you several answers. When a task is not small, its need is clear and you can finish it in about ten answers, skip the steps of section 2 except the review: write it and its tests yourself, run the checks yourself, again after a correction, and have the whole reviewed once by another agent, in every mode. Only a part whose writing line you know to be stronger than your model goes to an agent of that line, with its tests. Beyond that size, agents write, in pieces worth at least five of your answers, a delicate core excepted.
 
 An unclear need, or a change that crosses many modules, makes the plan delicate, not the pieces: the "Plan" line makes it in every mode, and the choices it contains go to the user before anything is written.
 
@@ -88,7 +88,7 @@ Gauge each piece on the lines it changes, not on the theme of the task: the code
 
 ## 2. The steps
 
-Name every agent after its line in the table, then a colon and a few words on the piece (`Ordinary writing: CSV export`), or the closest form your tool accepts. The consumption is measured step by step from this name.
+Name every agent after its line in the table, then a colon and a few words on the piece (`Ordinary writing: CSV export`), or the closest form your tool accepts. This name measures the consumption.
 
 ### Plan
 

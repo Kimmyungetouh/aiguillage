@@ -171,7 +171,7 @@ flowchart TD
 L’orange plein est un modèle fort, l’orange clair un modèle intermédiaire, le gris le moins cher, et le contour en pointillés la session elle-même. Ce sont les couleurs du mode par défaut. Les étapes en détail :
 
 1. **Il jauge la tâche** et vous dit en une ligne où elle se range :
-   - *petite* : quelques modifications, cible connue, rien d’ambigu. L’agent la fait lui-même, car déléguer coûterait plus que le travail ;
+   - *petite* : quelques lignes à un endroit connu, rien d’ambigu. L’agent la fait lui-même, car déléguer coûterait plus que le travail ;
    - *courante* : tout le reste, le plus souvent plusieurs fichiers et des motifs déjà présents dans le code ;
    - *délicate* : le changement lui-même touche à l’argent, à la sécurité, aux droits d’accès, à la concurrence, à la migration ou à la transformation de données, ou à ce que d’autres utilisent déjà d’une interface publique (y ajouter est courant). Un seul de ces points suffit, même pour une ligne modifiée, et un autre agent la relit toujours.
 
@@ -271,7 +271,7 @@ Le fichier du projet l’emporte sur le vôtre, et le vôtre sur la table. Il ne
 | Parallel agents | 2 | 2 | 2 |
 ```
 
-Les noms de modèles des tables sont ceux que chaque outil proposait quand elles ont été écrites. Remplacez-les, dans vos réglages, par ce que votre outil et votre abonnement proposent : `config` accepte les modèles listés en tête de la table, et tout autre modèle que l’outil propose. La liste va du moins cher au plus fort : c’est l’ordre dans lequel monte un morceau en échec. Un modèle hors de la liste n’a pas de rang : son morceau ne monte que par l’effort.
+Les noms de modèles des tables sont ceux que chaque outil proposait quand elles ont été écrites. Remplacez-les, dans vos réglages, par ce que votre outil et votre abonnement proposent : `config` accepte les modèles listés en tête de la table, et tout autre modèle que l’outil propose. La liste va du moins cher au plus fort : c’est l’ordre dans lequel monte un morceau en échec. Un modèle hors de la liste n’a pas de rang : son morceau ne monte que par l’effort. Quand un modèle de la table manque dans votre outil, l’agent prend le plus proche et le dit dans son compte rendu.
 
 ## Mesurer
 

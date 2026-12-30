@@ -171,7 +171,7 @@ flowchart TD
 Solid orange is a strong model, tinted orange a middle model, grey the cheapest, and a dashed outline the session itself. These are the colours of the default mode. The steps in detail:
 
 1. **Gauges the task** and tells you in one line where it stands:
-   - *small*: a few changes, known target, nothing ambiguous. The agent does it itself, because delegating would cost more than the work;
+   - *small*: a few lines at a known place, nothing ambiguous. The agent does it itself, because delegating would cost more than the work;
    - *ordinary*: all the rest, typically several files and patterns already in the code;
    - *delicate*: the change itself touches money, security, access rights, concurrency, the migration or transformation of data, or what others already use of a public interface (adding to it is ordinary). One point is enough, even for a one-line change, and another agent always reviews it.
 
@@ -271,7 +271,7 @@ The file of the project wins over yours, and yours wins over the table. It holds
 | Parallel agents | 2 | 2 | 2 |
 ```
 
-The model names in the tables are the ones each tool offered when the tables were written. Replace them, in your settings, with what your tool and your subscription offer: `config` accepts the models listed at the top of the table, and any other one the tool offers. The list goes from the cheapest to the strongest: this is the order in which a failing piece moves up. A model outside the list has no rank, so its piece moves up by effort only.
+The model names in the tables are the ones each tool offered when the tables were written. Replace them, in your settings, with what your tool and your subscription offer: `config` accepts the models listed at the top of the table, and any other one the tool offers. The list goes from the cheapest to the strongest: this is the order in which a failing piece moves up. A model outside the list has no rank, so its piece moves up by effort only. When a model of the table is missing in your tool, the agent takes the closest one and says so in its report.
 
 ## Measure
 
