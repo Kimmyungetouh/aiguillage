@@ -103,7 +103,7 @@ check_one() {
         [ ! -L "$folder" ] || fail "$folder is a link: installing would change the folder it points to. Remove the link, then run this again"
         [ ! -e "$folder" ] || [ -d "$folder" ] || fail "$folder is not a folder"
     done
-    for file in SKILL.md settings.md routing/claude-code.md routing/codex.md routing/antigravity.md agents/openai.yaml; do
+    for file in SKILL.md rules.md settings.md routing/claude-code.md routing/codex.md routing/antigravity.md agents/openai.yaml; do
         [ ! -d "$dest/$file" ] || fail "$dest/$file is a folder, where a file of the skill has to go"
     done
     for table in routing.md repartition.md; do

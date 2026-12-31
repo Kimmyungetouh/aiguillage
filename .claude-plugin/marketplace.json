@@ -9,7 +9,7 @@
     {
       "name": "aiguillage",
       "source": "./",
-      "description": "Leads a development task by handing each step (plan, code, tests, review) to the best-suited model, following a routing table you can tune.",
+      "description": "Leads a development task by handing each step (plan, code, tests, review) to the best-suited model, following a routing table you can tune and security-first rules.",
       "category": "productivity"
     }
   ]

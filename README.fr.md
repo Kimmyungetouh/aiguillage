@@ -170,22 +170,39 @@ flowchart TD
 
 L’orange plein est un modèle fort, l’orange clair un modèle intermédiaire, le gris le moins cher, et le contour en pointillés la session elle-même. Ce sont les couleurs du mode par défaut. Les étapes en détail :
 
-1. **Il jauge la tâche** et vous dit en une ligne où elle se range :
+1. **Il jauge la tâche** :
    - *petite* : quelques lignes à un endroit connu, rien d’ambigu. L’agent la fait lui-même, car déléguer coûterait plus que le travail ;
    - *courante* : tout le reste, le plus souvent plusieurs fichiers et des motifs déjà présents dans le code ;
-   - *délicate* : le changement lui-même touche à l’argent, à la sécurité, aux droits d’accès, à la concurrence, à la migration ou à la transformation de données, ou à ce que d’autres utilisent déjà d’une interface publique (y ajouter est courant). Un seul de ces points suffit, même pour une ligne modifiée, et un autre agent la relit toujours.
+   - *délicate* : le changement lui-même touche à l’argent, à la sécurité, aux droits d’accès, aux données personnelles, à la concurrence, à la migration ou à la transformation de données, ou à ce que d’autres utilisent déjà d’une interface publique (y ajouter est courant). Un seul de ces points suffit, même pour une ligne modifiée, et un autre agent la relit toujours.
 
    Un morceau se juge sur les lignes qu’il modifie, pas sur le thème de la tâche : le code qui calcule un prix est délicat, la page qui l’affiche est courante. Un besoin flou, ou un changement qui traverse beaucoup de modules, rend le plan délicat, pas les morceaux.
-2. **Il décide qui écrit, selon la taille** : ce que la session peut finir en une dizaine de réponses, tests compris, elle l’écrit elle-même, sauf ce qui demande un modèle plus fort, et un autre agent le relit. Au-delà, elle ne touche pas au code : des sous-agents cherchent, lisent et écrivent, et la session décide, rédige les briefs, vérifie et rend compte. Les points 3 à 6 concernent ces tâches plus longues ; pour une courte, la session lance aussi les vérifications.
-3. **Il planifie** les morceaux : leurs fichiers, ce qui se réutilise, quand chacun est fini, les risques, lesquels sont délicats, et lesquels peuvent s’écrire en même temps.
+
+   Pour une tâche qui n’est pas petite, le premier fichier qu’il écrit est `.aiguillage/design.md` : le mode, la catégorie, la conception choisie, celle qu’il a écartée s’il y en a une, et le risque principal. Il est là avant le moindre code : lisez-le pour arrêter un mauvais choix.
+2. **Il décide qui écrit, selon la taille** : ce que la session peut finir en une dizaine de réponses, tests compris, elle l’écrit elle-même, sauf ce qui demande un modèle plus fort, et un autre agent le relit. Au-delà, elle ne touche pas au code : des sous-agents cherchent, lisent et écrivent, et la session décide, rédige les briefs, vérifie et rend compte. Les points 3 à 6 concernent ces tâches plus longues ; pour une courte, la session arrête aussi la conception et lance les vérifications.
+3. **Il planifie** : d’abord les risques et la conception, puis les morceaux : leurs fichiers, ce qui se réutilise, quand chacun est fini, lesquels sont délicats, et lesquels peuvent s’écrire en même temps.
 4. **Il fait écrire les morceaux**, chacun par le modèle de sa ligne dans la table, avec un brief qui nomme les fichiers à lire. Les morceaux indépendants s’écrivent en même temps.
 5. **Il construit une interface en trois temps** : une maquette réelle de chaque écran et de chaque état, puis le câblage, puis un contrôle visuel dans le navigateur.
 6. **Il teste** : pour un morceau délicat, les tests s’écrivent avant le code, et l’auteur les fait passer avant de rendre le morceau.
-7. **Il vérifie, puis fait relire le diff** : le formateur, le lint, les types, le build, la suite complète et les outils de sécurité que votre projet a déjà partent en une seule liste à un seul agent peu cher. Puis un autre agent que l’auteur relit le diff, jamais avec un modèle plus faible que celui de l’auteur. Chaque défaut signalé est vérifié avant d’être corrigé, et après une correction la suite complète est relancée.
+7. **Il vérifie, puis fait relire le diff** : le formateur, le lint, les types, le build, la suite complète et les outils de sécurité que votre projet a déjà partent en une seule liste à un seul agent peu cher. Puis un autre agent que l’auteur relit le diff d’après les règles ci-dessous, jamais avec un modèle plus faible que celui de l’auteur. Chaque défaut signalé est vérifié avant d’être corrigé, et après une correction la suite complète est relancée.
 8. **Il s’adapte en cours de route** : après un nombre fixé d’échecs sur un morceau, il monte à un modèle plus fort ; il demande un diagnostic en lecture seule quand la cause n’est pas comprise ; il s’arrête et vous le dit quand le plafond échoue aussi.
 9. **Il rend compte** : ce qui est fait et vérifié, ce qui reste, et quel modèle a traité chaque étape. Il ajoute ensuite le lancement au journal.
 
 L’agent ne fait cela que si vous le demandez. Les instructions de votre projet (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) passent avant le skill.
+
+## Les règles pour le code
+
+La session et ses agents suivent les mêmes 16 règles ; une petite tâche saute les deux premières. Quand deux règles se contredisent, l’ordre est : la sécurité, puis l’exactitude, puis la simplicité, puis la vitesse.
+
+| Partie | Ce que les règles demandent |
+|---|---|
+| Conception | Quatre questions sur les risques avant d’écrire. Le patron que votre projet utilise déjà ou, à défaut, deux ou trois conceptions comparées, puis la plus simple qui soit sûre, notée avec sa raison avant le moindre code. Aucun patron de conception pour un problème que vous n’avez pas encore. |
+| Simplicité | Un code qui passe ses tests, dit ce qu’il veut dire, ne répète rien et compte le moins d’éléments possible. Un changement fait une seule chose. |
+| Sécurité | L’accès refusé par défaut et vérifié pour chaque objet. Ce qui vient de l’extérieur vérifié, jamais collé tel quel. Aucun secret dans le code. Des bibliothèques éprouvées. Des erreurs qui refusent et ne révèlent rien. Des limites sur ce qui peut se répéter. Des montants exacts et tracés. |
+| Preuve | Des tests qui attaquent le changement. Un second regard sur le diff. Rien de difficile à défaire sans votre accord. |
+
+Le texte complet, en anglais, est dans [`rules.md`](skills/aiguillage/rules.md). Les règles sont choisies dans le [Top 10 de l’OWASP](https://owasp.org/Top10/2025/), le [guide de l’OpenSSF pour les assistants de code](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions), [CodeGuard](https://github.com/project-codeguard/rules), les [pratiques d’ingénierie de Google](https://google.github.io/eng-practices/), le [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/), les [règles de conception simple de Kent Beck](https://martinfowler.com/bliki/BeckDesignRules.html) et les [principes de Saltzer et Schroeder](https://web.mit.edu/Saltzer/www/publications/protection/Basic.html).
+
+La session les lit à chaque lancement et copie celles qui s’appliquent dans le brief de chaque agent, relecteur compris. Les règles de votre projet passent d’abord. Quand l’une d’elles affaiblit la sécurité, l’agent vous le dit et demande avant de la suivre.
 
 ## Les trois outils
 
@@ -198,7 +215,7 @@ L’agent ne fait cela que si vous le demandez. Les instructions de votre projet
 | Effort réglé par étape | oui | oui | non |
 | Nom de la table | [`claude-code.md`](skills/aiguillage/routing/claude-code.md) | [`codex.md`](skills/aiguillage/routing/codex.md) | [`antigravity.md`](skills/aiguillage/routing/antigravity.md) |
 
-Le skill ne change ni le modèle ni l’effort de votre session. Pour une tâche qui n’est pas petite, il vous dit une fois dans la conversation quand l’un des deux dépasse ce que la table recommande : l’effort dans Claude Code, le modèle dans Claude Code et Antigravity. Tous deux pèsent sur chaque réponse de la session.
+Le skill ne change ni le modèle ni l’effort de votre session. Pour une tâche qui n’est pas petite, son compte rendu vous dit, une fois dans la conversation, quand l’un des deux dépasse ce que la table recommande : l’effort dans Claude Code, le modèle dans Claude Code et Antigravity. Tous deux pèsent sur chaque réponse de la session.
 
 ## La table de répartition
 
@@ -207,7 +224,7 @@ L’agent lit la table de son outil à chaque lancement, puis vos réglages. Cha
 | Ligne | Ce qu’elle couvre |
 |---|---|
 | Plan (plan) | Découper le travail, l’ordonner, repérer les risques et les morceaux délicats |
-| Delicate writing (écriture délicate) | Les lignes qui touchent à l’argent, à la sécurité, à la concurrence, à la migration de données ou à une interface publique déjà utilisée |
+| Delicate writing (écriture délicate) | Les lignes qui touchent à l’argent, à la sécurité, aux données personnelles, à la concurrence, à la migration de données ou à une interface publique déjà utilisée |
 | Ordinary writing (écriture courante) | Le reste du code, quand le plan est clair |
 | Mechanical writing (écriture mécanique) | Un motif répété dont la première occurrence est validée |
 | Interface: design (interface : conception) | Une maquette réelle : feuille de style et balisage de chaque écran et de chaque état |
@@ -229,7 +246,7 @@ Les autres réglages :
 | Parallel agents (agents en parallèle) | Le nombre maximal de sous-agents qui travaillent en même temps ; `0` garde tout le travail dans la session, sauf la relecture d’un changement délicat | tous |
 | Tries before moving up (essais avant de monter) | Le nombre d’échecs sur un morceau avant de monter à un modèle plus fort | tous |
 | Move-up ceiling (plafond de montée) | Le modèle et l’effort les plus forts que l’agent peut atteindre en montant | tous |
-| Journal (journal) | Si chaque lancement est ajouté au journal du projet : `on` ou `off` | tous |
+| Journal (journal) | Si chaque lancement laisse sa conception et son journal dans le projet : `on` ou `off` | tous |
 
 ## Régler la table
 
@@ -243,7 +260,7 @@ Demandez-le à l’agent, ou écrivez votre fichier de réglages à la main. La 
 | `/aiguillage config agents en parallèle = 2` | Modifie l’un des autres réglages |
 | `/aiguillage config project <changement>` | Fait le changement pour le projet courant seulement |
 | `/aiguillage config journal` | Affiche ce que le journal dit de chaque étape et de chaque modèle |
-| `/aiguillage config journal = off` | Arrête de tenir le journal |
+| `/aiguillage config journal = off` | Cesse de garder la conception et le journal de chaque lancement |
 
 Avec Antigravity, une case ne contient qu’un modèle : `/aiguillage config low écriture courante = flash`. Avec Codex, il n’y a pas de mode : `$aiguillage config écriture courante = gpt-6.2-sol high`.
 
@@ -279,7 +296,7 @@ Les tables sont des réglages raisonnés, pas mesurés. Pour les régler sur des
 
 ### Le journal
 
-Après chaque lancement, l’agent ajoute à `.aiguillage/journal.md`, dans le projet, une ligne par sous-agent et une pour la session. Le fichier est le même pour les trois outils.
+Après chaque lancement, l’agent ajoute à `.aiguillage/journal.md`, dans le projet, une ligne par sous-agent et une pour la session. Le fichier est le même pour les trois outils. À côté, `.aiguillage/design.md` garde la conception de chaque lancement et sa raison.
 
 | Colonne | Sens |
 |---|---|
@@ -292,7 +309,7 @@ Après chaque lancement, l’agent ajoute à `.aiguillage/journal.md`, dans le p
 
 `/aiguillage config journal` le lit et affiche ces chiffres par étape et par modèle. Il signale les cases que les faits contredisent et ne modifie rien. Les anciens journaux restent lus.
 
-Le journal contient ce que chaque sous-agent déclare, pas ce que la session principale a consommé. Versionnez-le pour partager les mesures avec votre équipe, ou ajoutez-le à votre `.gitignore`.
+Le journal contient ce que chaque sous-agent déclare, pas ce que la session principale a consommé. Versionnez-le pour partager les mesures avec votre équipe, ou ajoutez-le à votre `.gitignore`. Il en va de même du fichier de conception, qui décrit les risques de votre projet.
 
 ### La consommation réelle
 
@@ -336,7 +353,7 @@ Nos premiers essais avec une session Opus, un de chaque côté sur deux tâches 
 - Le skill règle le modèle des sous-agents qu’il lance, pas le modèle ni l’effort de votre session. Or la session est souvent la plus grande part du coût : elle relit toute la conversation à chaque réponse. Choisissez son modèle avant de commencer une tâche ; son effort peut baisser à tout moment.
 - Déléguer a un coût : un sous-agent prend plusieurs réponses à la session (son brief, son rapport, son diff) en plus de son propre travail, et chaque passage de relais perd du détail. C’est pourquoi ce que la session peut finir vite reste dans la session.
 - Les tables sont des réglages raisonnés, pas mesurés. Le journal sert à les corriger : voir [Mesurer](#mesurer).
-- Les points de sécurité de la relecture réduisent le risque, ils ne remplacent pas un audit de sécurité. Le skill n’installe aucun outil de sécurité : il lance ceux que votre projet a.
+- Les règles et la relecture réduisent le risque, elles ne remplacent pas un audit de sécurité. Elles guident les agents, elles ne les bloquent pas : ce qui ne doit jamais arriver demande un réglage de permission ou un hook de votre outil. Le skill n’installe aucun outil de sécurité : il lance ceux que votre projet a.
 - Les repères de prix de [`claude-code.md`](skills/aiguillage/routing/claude-code.md) portent la date de leur relevé. Vérifiez-les avant de vous y fier.
 - Gemini CLI trouve le skill dans `~/.agents/skills`, le dossier d’Antigravity, mais ce n’est pas testé.
 

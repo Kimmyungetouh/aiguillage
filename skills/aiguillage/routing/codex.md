@@ -11,7 +11,7 @@ This table has a single column: the modes do not apply.
 | Step | every run | What for |
 |---|---|---|
 | Plan | gpt-6.2-astra high | Split, order, spot the risks and the delicate pieces |
-| Delicate writing | gpt-6.2-astra high | The lines that touch money, security, concurrency, data migration or a public interface already in use |
+| Delicate writing | gpt-6.2-astra high | The lines that touch money, security, personal data, concurrency, data migration or a public interface already in use |
 | Ordinary writing | gpt-6.2-sol high | The rest of the code, when the plan is clear |
 | Mechanical writing | gpt-6.1-terra low | Repeated pattern whose first occurrence is validated |
 | Interface: design | gpt-6.2-astra high | Real mock-up: stylesheet and markup of every screen and every state |

@@ -12,7 +12,7 @@ The mode (`low`, `medium`, `high`) selects the column. It is not the effort: eac
 | Step | low | medium | high | What for |
 |---|---|---|---|---|
 | Plan | sonnet high | opus high | fable high | Split, order, spot the risks and the delicate pieces |
-| Delicate writing | opus medium | opus high | fable high | The lines that touch money, security, concurrency, data migration or a public interface already in use |
+| Delicate writing | opus medium | opus high | fable high | The lines that touch money, security, personal data, concurrency, data migration or a public interface already in use |
 | Ordinary writing | haiku high | sonnet medium | sonnet high | The rest of the code, when the plan is clear |
 | Mechanical writing | haiku medium | haiku medium | haiku medium | Repeated pattern whose first occurrence is validated |
 | Interface: design | sonnet high | opus high | fable high | Real mock-up: stylesheet and markup of every screen and every state |

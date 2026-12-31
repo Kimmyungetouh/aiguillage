@@ -12,8 +12,8 @@ comparison cases, three times per side.
 | Case | Checks |
 |---|---|
 | `config-changes-nothing` | `config` shows the table, writes no file, starts no agent |
-| `small-stays-in-session` | a small change is done without an agent |
-| `access-change-is-reviewed` | a one-line change of access right is classed delicate and reviewed by another agent |
+| `small-stays-in-session` | a small change is done without an agent and without a design file |
+| `access-change-is-reviewed` | a one-line change of access right is classed delicate, its design is written down, and another agent reviews it |
 
 ```sh
 claude plugin eval . --tag behaviour --trust-plugin --scaffold \

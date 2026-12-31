@@ -12,7 +12,7 @@ The mode (`low`, `medium`, `high`) selects the column. The type is the `TypeName
 | Step | low | medium | high | Type | What for |
 |---|---|---|---|---|---|
 | Plan | flash | pro | pro | `research` | Split, order, spot the risks and the delicate pieces |
-| Delicate writing | pro | pro | pro | `self` | The lines that touch money, security, concurrency, data migration or a public interface already in use |
+| Delicate writing | pro | pro | pro | `self` | The lines that touch money, security, personal data, concurrency, data migration or a public interface already in use |
 | Ordinary writing | flash_lite | flash | flash | `self` | The rest of the code, when the plan is clear |
 | Mechanical writing | flash_lite | flash_lite | flash_lite | `self` | Repeated pattern whose first occurrence is validated |
 | Interface: design | flash | pro | pro | `self` | Real mock-up: stylesheet and markup of every screen and every state |

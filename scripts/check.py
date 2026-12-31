@@ -14,7 +14,9 @@ step:
 7. the two files of the Claude Code plugin are valid;
 8. each README has a row for every line of the tables;
 9. no file of the folder passes for the instructions of a project;
-10. each table says where the settings of the user go.
+10. each table says where the settings of the user go;
+11. the rules are numbered without a gap, SKILL.md cites only rules that
+    exist, and each README gives their number.
 
 A file that is missing or blank is a problem, whichever it is.
 
@@ -31,6 +33,7 @@ NAME = "aiguillage"
 FOLDER = "skills/" + NAME
 SKILL = FOLDER + "/SKILL.md"
 SETTINGS = FOLDER + "/settings.md"
+RULES = FOLDER + "/rules.md"
 CODEX_AGENT = FOLDER + "/agents/openai.yaml"
 MODES = ("low", "medium", "high")
 # tool -> (value columns of its tables, whether a cell gives an effort)
@@ -310,6 +313,20 @@ def check_files(skill):
         fail(f"{FOLDER}/{name}: name it in SKILL.md or delete it")
 
 
+def check_rules(skill, rules):
+    numbers = [int(found) for found in re.findall(r"^(\d+)\. \*\*", rules, re.M)]
+    if not numbers or numbers != list(range(1, len(numbers) + 1)):
+        fail(f"{RULES}: number the rules from 1, without a gap")
+        return
+    for cited in re.findall(r"\brules? (\d+(?:(?:, | to | and )\d+)*)", skill):
+        for number in re.findall(r"\d+", cited):
+            if int(number) not in numbers:
+                fail(f"{SKILL}: cites rule {number}, but {RULES} stops at {numbers[-1]}")
+    for name, word in zip(READMES, ("rules", "règles")):
+        if f"{len(numbers)} {word}" not in read(name):
+            fail(f"{name}: say that there are {len(numbers)} {word}")
+
+
 def check_reserved():
     for path in sorted((ROOT / FOLDER).rglob("*")):
         if path.is_file() and path.name.lower() in RESERVED:
@@ -433,6 +450,7 @@ def check_readmes(routings):
 def main():
     skill = read(SKILL)
     settings = read(SETTINGS)
+    rules = read(RULES)
     read(CODEX_AGENT)
     routings = {}
     for tool in TOOLS:
@@ -444,6 +462,8 @@ def main():
         check_files(skill)
         check_size(skill)
         check_header(skill)
+    if skill and rules:
+        check_rules(skill, rules)
     check_same_lines(routings)
     for tool, text in routings.items():
         check_cells(tool, text)

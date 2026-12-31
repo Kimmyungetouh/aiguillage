@@ -12,7 +12,7 @@ The commands are the same in the three tools; in Codex the user writes `$aiguill
 | `config mode = high` | Change the default mode. |
 | `config low ordinary writing = sonnet medium` | Change one cell. Without a mode, the change applies to the default mode, and you say so. |
 | `config parallel agents = 2` | Change one of the "Other settings", in every mode unless one is named. |
-| `config journal = off` | Stop keeping the journal, or start again with `on`. |
+| `config journal = off` | Stop keeping the design and the journal of each run, or start again with `on`. |
 | `config project <change>` | Make any of these changes for the current project only. |
 | `config journal` | Show what the journal of the project says: see below. Change nothing. |
 

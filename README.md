@@ -170,22 +170,39 @@ flowchart TD
 
 Solid orange is a strong model, tinted orange a middle model, grey the cheapest, and a dashed outline the session itself. These are the colours of the default mode. The steps in detail:
 
-1. **Gauges the task** and tells you in one line where it stands:
+1. **Gauges the task**:
    - *small*: a few lines at a known place, nothing ambiguous. The agent does it itself, because delegating would cost more than the work;
    - *ordinary*: all the rest, typically several files and patterns already in the code;
-   - *delicate*: the change itself touches money, security, access rights, concurrency, the migration or transformation of data, or what others already use of a public interface (adding to it is ordinary). One point is enough, even for a one-line change, and another agent always reviews it.
+   - *delicate*: the change itself touches money, security, access rights, personal data, concurrency, the migration or transformation of data, or what others already use of a public interface (adding to it is ordinary). One point is enough, even for a one-line change, and another agent always reviews it.
 
    A piece is judged on the lines it changes, not on the theme of the task: the code that computes a price is delicate, the page that shows it is ordinary. An unclear need, or a change across many modules, makes the plan delicate, not the pieces.
-2. **Decides who writes, by size**: what the session can finish in about ten answers, tests included, it writes itself, apart from what needs a stronger model, and another agent reviews it. Beyond that size it stays out of the code: sub-agents search, read and write, and the session decides, briefs, checks and reports. Points 3 to 6 are for these longer tasks; for a short one, the session also runs the checks.
-3. **Plans** the pieces: their files, what can be reused, when each is finished, the risks, which are delicate, and which can be written at the same time.
+
+   For a task that is not small, the first file it writes is `.aiguillage/design.md`: the mode, the category, the design it chose, the one it rejected if there was one, and the main risk. It is there before any code: read it to stop a wrong choice.
+2. **Decides who writes, by size**: what the session can finish in about ten answers, tests included, it writes itself, apart from what needs a stronger model, and another agent reviews it. Beyond that size it stays out of the code: sub-agents search, read and write, and the session decides, briefs, checks and reports. Points 3 to 6 are for these longer tasks; for a short one, the session also settles the design and runs the checks.
+3. **Plans**: the risks and the design first, then the pieces: their files, what can be reused, when each is finished, which are delicate, and which can be written at the same time.
 4. **Writes the pieces**, each by the model of its line in the table, with a brief that names the files to read. Independent pieces are written at the same time.
 5. **Builds a user interface in three passes**: a real mock-up of every screen and state, then the wiring, then a visual check in the browser.
 6. **Tests**: for a delicate piece the tests are written before the code, and the writer makes them pass before it hands the piece back.
-7. **Checks, then has the diff reviewed**: the formatter, lint, types, build, full suite and security tools your project already has go as one list to one cheap agent. Then an agent other than the author reviews the diff, never with a weaker model than the author's. Each reported defect is verified before it is fixed, and after a correction the full suite runs again.
+7. **Checks, then has the diff reviewed**: the formatter, lint, types, build, full suite and security tools your project already has go as one list to one cheap agent. Then an agent other than the author reviews the diff against the rules below, never with a weaker model than the author's. Each reported defect is verified before it is fixed, and after a correction the full suite runs again.
 8. **Adapts along the way**: after a set number of failures on a piece it moves up to a stronger model, it asks for a read-only diagnosis when the cause is not understood, and it stops and tells you when the ceiling fails too.
 9. **Reports**: what is done and verified, what remains, and which model handled each step. It then adds the run to the journal.
 
 The agent only does this when you ask. The instructions of your project (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) take precedence over the skill.
+
+## The rules for the code
+
+The session and its agents follow the same 16 rules; a small task skips the first two. When two rules conflict, the order is security, then correctness, then simplicity, then speed.
+
+| Part | What the rules ask |
+|---|---|
+| Design | Four questions about the risks before writing. The pattern your project already uses, or else two or three designs compared, then the simplest safe one, written down with the reason before any code. No pattern for a problem you do not have yet. |
+| Simplicity | Code that passes its tests, says what it means, repeats nothing and has few parts. One change does one thing. |
+| Security | Access refused by default and checked for each object. Outside input checked, never pasted. No secret in the code. Proven libraries. Errors that refuse and reveal nothing. Limits on what can be repeated. Money that is exact and traced. |
+| Proof | Tests that attack the change. A second look at the diff. Nothing hard to undo without your agreement. |
+
+The full text is in [`rules.md`](skills/aiguillage/rules.md). The rules are picked from the [OWASP Top 10](https://owasp.org/Top10/2025/), the [OpenSSF guide for AI code assistants](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions), [CodeGuard](https://github.com/project-codeguard/rules), [Google's engineering practices](https://google.github.io/eng-practices/), the [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/), [Kent Beck's rules of simple design](https://martinfowler.com/bliki/BeckDesignRules.html) and the [principles of Saltzer and Schroeder](https://web.mit.edu/Saltzer/www/publications/protection/Basic.html).
+
+The session reads them at every run and copies the ones that apply into the brief of each agent, the reviewer included. The rules of your project come first. When one of them lowers security, the agent tells you and asks before it follows it.
 
 ## The three tools
 
@@ -198,7 +215,7 @@ The agent only does this when you ask. The instructions of your project (`CLAUDE
 | Effort set per step | yes | yes | no |
 | Name of the table | [`claude-code.md`](skills/aiguillage/routing/claude-code.md) | [`codex.md`](skills/aiguillage/routing/codex.md) | [`antigravity.md`](skills/aiguillage/routing/antigravity.md) |
 
-The skill changes neither the model nor the effort of your session. For a task that is not small, it tells you once in the conversation when one of them is above what the table recommends: the effort in Claude Code, the model in Claude Code and Antigravity. Both weigh on every answer of the session.
+The skill changes neither the model nor the effort of your session. For a task that is not small, its report tells you, once in the conversation, when one of them is above what the table recommends: the effort in Claude Code, the model in Claude Code and Antigravity. Both weigh on every answer of the session.
 
 ## The routing table
 
@@ -207,7 +224,7 @@ The agent reads the table of its tool at every run, then your settings. Each lin
 | Line | What it covers |
 |---|---|
 | Plan | Split the work, order it, spot the risks and the delicate pieces |
-| Delicate writing | The lines that touch money, security, concurrency, data migration or a public interface already in use |
+| Delicate writing | The lines that touch money, security, personal data, concurrency, data migration or a public interface already in use |
 | Ordinary writing | The rest of the code, when the plan is clear |
 | Mechanical writing | A repeated pattern whose first occurrence is validated |
 | Interface: design | A real mock-up: stylesheet and markup of every screen and state |
@@ -229,7 +246,7 @@ And these are the other settings:
 | Parallel agents | The largest number of sub-agents working at the same time; `0` keeps all the work in the session, apart from the review of a delicate change | all |
 | Tries before moving up | The number of failures on a piece before moving up to a stronger model | all |
 | Move-up ceiling | The strongest model and effort the agent may reach by moving up | all |
-| Journal | Whether each run is added to the journal of the project: `on` or `off` | all |
+| Journal | Whether each run leaves its design and its journal in the project: `on` or `off` | all |
 
 ## Tune the table
 
@@ -243,7 +260,7 @@ Ask the agent, or write your settings file by hand.
 | `/aiguillage config parallel agents = 2` | Changes one of the other settings |
 | `/aiguillage config project <change>` | Makes the change for the current project only |
 | `/aiguillage config journal` | Shows what the journal says about each step and model |
-| `/aiguillage config journal = off` | Stops keeping the journal |
+| `/aiguillage config journal = off` | Stops keeping the design and the journal of each run |
 
 With Antigravity a cell holds a model only: `/aiguillage config low ordinary writing = flash`. With Codex there is no mode: `$aiguillage config ordinary writing = gpt-6.2-sol high`.
 
@@ -279,7 +296,7 @@ The tables are reasoned settings, not measured ones. To tune them on facts, thre
 
 ### The journal
 
-After each run the agent adds to `.aiguillage/journal.md`, in the project, one row per sub-agent and one for the session. The file is the same for the three tools.
+After each run the agent adds to `.aiguillage/journal.md`, in the project, one row per sub-agent and one for the session. The file is the same for the three tools. Next to it, `.aiguillage/design.md` keeps the design of each run and the reason for it.
 
 | Column | Meaning |
 |---|---|
@@ -292,7 +309,7 @@ After each run the agent adds to `.aiguillage/journal.md`, in the project, one r
 
 `/aiguillage config journal` reads it and shows these figures for each step and model. It points out the cells the facts argue against and changes nothing. Older journals are still read.
 
-The journal holds what each sub-agent reports, not what the main session consumed. Commit it to share the measurements with your team, or add it to your `.gitignore`.
+The journal holds what each sub-agent reports, not what the main session consumed. Commit it to share the measurements with your team, or add it to your `.gitignore`. The same goes for the design file, which describes the risks of your project.
 
 ### The real consumption
 
@@ -336,7 +353,7 @@ Our first runs with an Opus session, one per side on two tasks of a small projec
 - The skill sets the model of the sub-agents it starts, not the model nor the effort of your session. Yet the session is often the largest part of the cost: it reads the whole conversation again at each answer. Choose its model before you start a task; its effort can be lowered at any time.
 - Delegating has a cost: a sub-agent takes several answers of the session (its brief, its report, its diff) on top of its own work, and each handover loses some detail. This is why what the session can finish quickly stays in the session.
 - The tables are reasoned settings, not measured ones. The journal is there to correct them: see [Measure](#measure).
-- The security points of the review lower the risk; they do not replace a security audit. The skill installs no security tool: it runs the ones your project has.
+- The rules and the review lower the risk; they do not replace a security audit. They guide the agents, they do not block them: what must never happen needs a permission setting or a hook of your tool. The skill installs no security tool: it runs the ones your project has.
 - The price benchmarks in [`claude-code.md`](skills/aiguillage/routing/claude-code.md) carry the date they were recorded. Check them before you rely on them.
 - Gemini CLI finds the skill in `~/.agents/skills`, the folder of Antigravity, but it is not tested.
 
